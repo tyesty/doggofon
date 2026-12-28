@@ -1,0 +1,25 @@
+{
+  "groups": [
+    {"id": "bark", "classes": ["Bark", "Bow-wow", "Yip"], "threshold": 0.35, "dog": true, "default": "notify", "names": {"de": "Bellt", "en": "Barks"}, "push": {"de": "{dog} bellt", "en": "{dog} is barking"}},
+    {"id": "howl", "classes": ["Howl"], "threshold": 0.3, "dog": true, "default": "notify", "names": {"de": "Heult", "en": "Howls"}, "push": {"de": "{dog} heult", "en": "{dog} is howling"}},
+    {"id": "whine", "classes": ["Whimper (dog)"], "threshold": 0.25, "dog": true, "default": "notify", "names": {"de": "Winselt", "en": "Whines"}, "push": {"de": "{dog} winselt", "en": "{dog} is whining"}},
+    {"id": "growl", "classes": ["Growling"], "threshold": 0.3, "dog": true, "default": "notify", "names": {"de": "Knurrt", "en": "Growls"}, "push": {"de": "{dog} knurrt", "en": "{dog} is growling"}},
+    {"id": "dog", "classes": ["Dog"], "threshold": 0.4, "dog": true, "fallback": true, "default": "notify", "names": {"de": "Hundelaut", "en": "Dog sound"}, "push": {"de": "{dog} ist zu hören", "en": "{dog} can be heard"}},
+    {"id": "cough", "classes": ["Cough"], "threshold": 0.6, "names": {"de": "Husten", "en": "Coughing"}, "push": {"de": "Jemand hustet", "en": "Somebody is coughing"}},
+    {"id": "sneeze", "classes": ["Sneeze"], "threshold": 0.5, "names": {"de": "Niesen", "en": "Sneezing"}, "push": {"de": "Jemand niest", "en": "Somebody is sneezing"}},
+    {"id": "snore", "classes": ["Snoring"], "threshold": 0.5, "names": {"de": "Schnarchen", "en": "Snoring"}, "push": {"de": "Jemand schnarcht", "en": "Somebody is snoring"}},
+    {"id": "speech", "classes": ["Speech", "Child speech, kid speaking", "Conversation"], "threshold": 0.5, "names": {"de": "Sprechen", "en": "Talking"}, "push": {"de": "Jemand spricht", "en": "Somebody is talking"}},
+    {"id": "laugh", "classes": ["Laughter", "Baby laughter", "Belly laugh"], "threshold": 0.4, "names": {"de": "Lachen", "en": "Laughing"}, "push": {"de": "Jemand lacht", "en": "Somebody is laughing"}},
+    {"id": "baby", "classes": ["Baby cry, infant cry"], "threshold": 0.5, "names": {"de": "Baby weint", "en": "Baby crying"}, "push": {"de": "Ein Baby weint", "en": "A baby is crying"}},
+    {"id": "steps", "classes": ["Walk, footsteps"], "threshold": 0.2, "names": {"de": "Schritte", "en": "Footsteps"}, "push": {"de": "Schritte sind zu hören", "en": "Footsteps can be heard"}},
+    {"id": "cat", "classes": ["Meow", "Cat", "Caterwaul"], "threshold": 0.5, "names": {"de": "Katze", "en": "Cat"}, "push": {"de": "Eine Katze miaut", "en": "A cat is meowing"}},
+    {"id": "doorbell", "classes": ["Doorbell", "Ding-dong"], "threshold": 0.3, "names": {"de": "Türklingel", "en": "Doorbell"}, "push": {"de": "Es klingelt an der Tür", "en": "The doorbell is ringing"}},
+    {"id": "knock", "classes": ["Knock"], "threshold": 0.3, "names": {"de": "Klopfen", "en": "Knocking"}, "push": {"de": "Es klopft", "en": "Somebody is knocking"}},
+    {"id": "vacuum", "classes": ["Vacuum cleaner"], "threshold": 0.3, "names": {"de": "Staubsauger", "en": "Vacuum cleaner"}, "push": {"de": "Ein Staubsauger läuft", "en": "A vacuum cleaner is running"}},
+    {"id": "thunder", "classes": ["Thunder", "Thunderstorm"], "threshold": 0.5, "names": {"de": "Donner", "en": "Thunder"}, "push": {"de": "Es donnert", "en": "Thunder"}},
+    {"id": "fireworks", "classes": ["Fireworks"], "threshold": 0.6, "names": {"de": "Feuerwerk", "en": "Fireworks"}, "push": {"de": "Es knallt wie Feuerwerk", "en": "It sounds like fireworks"}},
+    {"id": "glass", "classes": ["Shatter", "Glass"], "threshold": 0.5, "names": {"de": "Glas zerbricht", "en": "Breaking glass"}, "push": {"de": "Es klingt, als wäre Glas zerbrochen", "en": "It sounds like breaking glass"}, "urgent": true},
+    {"id": "siren", "classes": ["Siren", "Civil defense siren"], "threshold": 0.5, "names": {"de": "Sirene", "en": "Siren"}, "push": {"de": "Eine Sirene ist zu hören", "en": "A siren can be heard"}, "urgent": true},
+    {"id": "alarm", "classes": ["Smoke detector, smoke alarm", "Fire alarm"], "threshold": 0.3, "names": {"de": "Rauchmelder", "en": "Smoke alarm"}, "push": {"de": "Es klingt wie ein Rauchmelder", "en": "It sounds like a smoke alarm"}, "urgent": true}
+  ]
+}

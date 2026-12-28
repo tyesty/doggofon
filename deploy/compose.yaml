@@ -1,0 +1,42 @@
+# Doggofon. Its settings are in .env, next to this file. This one does not need to be changed.
+name: doggofon
+services:
+  doggofon:
+    image: ghcr.io/tyesty/doggofon:latest
+    container_name: doggofon
+    restart: unless-stopped
+    init: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 1536m
+    ports:
+      - "${DOGGOFON_PORT:-8470}:8470" # for the reverse proxy
+      - "8555:8555/tcp" # live video goes straight to the viewers
+      - "8555:8555/udp"
+    env_file: .env
+    environment:
+      DOGGOFON_WEBRTC_CANDIDATES: "${DOGGOFON_IP:?enter it in .env}:8555 stun:8555"
+      DOGGOFON_STUN: "${DOGGOFON_STUN-stun:stun.cloudflare.com:3478}" # empty: live video only at home
+      TZ: ${DOGGOFON_TZ:-Europe/Berlin}
+    volumes:
+      # accounts, cameras, settings and the timeline
+      - ${DOGGOFON_DATA_FOLDER:-data}:/data
+      # the videos, for example on a bigger disk
+      - ${DOGGOFON_VIDEOS_FOLDER:-videos}:/data/clips
+  # Takes care of HTTPS, if COMPOSE_PROFILES=https is in .env
+  https:
+    image: caddy:2
+    container_name: doggofon-https
+    profiles: [https]
+    restart: unless-stopped
+    command: ["caddy", "reverse-proxy", "--from", "${DOGGOFON_URL}", "--to", "doggofon:8470"]
+    ports:
+      - "80:80"
+      - "443:443/tcp"
+      - "443:443/udp"
+    volumes:
+      - certificates:/data
+volumes:
+  data:
+  videos:
+  certificates:

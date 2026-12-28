@@ -1,0 +1,11 @@
+*
+!cmd
+!internal
+!scripts
+!NOTICE
+!LICENSE
+!web
+!go.mod
+!go.sum
+web/node_modules
+internal/webui/dist

@@ -1,0 +1,189 @@
+package server
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"io"
+	"log/slog"
+	"net/http"
+	"net/url"
+	"time"
+
+	"github.com/tyesty/doggofon/internal/push"
+	"github.com/tyesty/doggofon/internal/text"
+)
+
+// SettingRelay is the access key with which Doggofon gets tokens for Apple's push service.
+const SettingRelay = "push_access"
+
+type pushJSON struct {
+	// Own is set when Doggofon signs with a key of its own and needs no relay.
+	Own bool `json:"own"`
+	Set bool `json:"set"`
+	// Sent is when the last notification went out, since the start.
+	Sent *time.Time `json:"sent"`
+	// Problem is an error code, "" when all is well.
+	Problem string `json:"problem"`
+}
+
+func pushProblem(err error) string {
+	switch {
+	case err == nil:
+		return ""
+	case errors.Is(err, push.ErrOff):
+		return "push_off"
+	case errors.Is(err, push.ErrAccess):
+		return "bad_request"
+	case errors.Is(err, push.ErrUnknown):
+		return "push_unknown"
+	case errors.Is(err, push.ErrRefused):
+		return "push_refused"
+	case errors.Is(err, push.ErrUnreachable):
+		return "push_unreachable"
+	}
+	return "push_failed"
+}
+
+func (s *Server) pushRoutes(mux *http.ServeMux) {
+	if s.opt.Notifier == nil {
+		return
+	}
+	mux.HandleFunc("GET /api/push", func(w http.ResponseWriter, _ *http.Request) {
+		out := pushJSON{Own: s.opt.Relay == nil, Set: true}
+		if s.opt.Relay != nil {
+			out.Set, out.Problem = !s.opt.Relay.Missing(), pushProblem(s.opt.Relay.Problem())
+		}
+		n := s.opt.Notifier
+		n.mu.Lock()
+		if !n.sent.IsZero() {
+			at := n.sent
+			out.Sent = &at
+		}
+		n.mu.Unlock()
+		reply(w, out)
+	})
+	mux.HandleFunc("POST /api/push/test", s.testPush)
+	if s.opt.Relay != nil {
+		mux.HandleFunc("POST /api/push/join", s.joinPush)
+	}
+	if s.relays() {
+		mux.HandleFunc("GET /api/servers", s.servers)
+		mux.HandleFunc("PUT /api/servers/{id}", s.servers)
+		mux.HandleFunc("DELETE /api/servers/{id}", s.servers)
+	}
+}
+
+// pushMissing tells the app that this server still needs somebody who introduces it to the relay.
+func (s *Server) pushMissing() bool { return s.opt.Relay != nil && s.opt.Relay.Missing() }
+
+// joinPush introduces this server to the relay. The app knows where that is and brings the code.
+func (s *Server) joinPush(w http.ResponseWriter, r *http.Request) {
+	var in struct{ Relay, Code string }
+	if !decode(w, r, &in) {
+		return
+	}
+	s.joining.Lock() // two devices of the same person may come at once
+	defer s.joining.Unlock()
+	if s.opt.Relay.Missing() {
+		key, err := s.opt.Relay.Join(r.Context(), in.Relay, in.Code)
+		if err != nil {
+			slog.Warn("push relay", "err", err)
+			fail(w, http.StatusBadGateway, pushProblem(err))
+			return
+		}
+		if err := s.db.SetSetting(SettingRelay, key); err != nil {
+			failErr(w, err)
+			return
+		}
+		if err := s.opt.Relay.SetAccess(key); err != nil {
+			failErr(w, err)
+			return
+		}
+		slog.Info("push relay joined", "relay", in.Relay)
+		_, _, _ = s.opt.Relay.Token(r.Context()) // ready for the first notification; a problem shows on the page
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// testPush sends a notification to the devices of whoever asks for it, and to nobody else.
+func (s *Server) testPush(w http.ResponseWriter, r *http.Request) {
+	devices, err := s.db.Devices("")
+	if err != nil {
+		failErr(w, err)
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
+	defer cancel()
+	me := s.opt.Auth.User(r)
+	sent, failed := 0, error(nil)
+	for _, d := range devices {
+		if me == nil || me.Subject == "" || d.Owner != me.Subject {
+			continue
+		}
+		alert := map[string]any{"title": text.Get(d.Lang, "push.test"), "body": text.Get(d.Lang, "push.testText")}
+		err := s.opt.Notifier.deliver(ctx, d, push.Message{Kind: "alert", Collapse: "test", Payload: map[string]any{"aps": map[string]any{"alert": alert, "sound": "default"}}})
+		switch {
+		case err == nil:
+			sent++
+		case !errors.Is(err, push.ErrGone):
+			failed = err
+		}
+	}
+	switch {
+	case sent > 0:
+		reply(w, map[string]int{"sent": sent})
+	case failed != nil:
+		fail(w, http.StatusBadGateway, pushProblem(failed))
+	default:
+		fail(w, http.StatusConflict, "push_no_device")
+	}
+}
+
+// relays tells whether the servers of a relay are managed here.
+func (s *Server) relays() bool { return s.opt.RelayURL != "" && s.opt.RelaySecret != "" }
+
+var relayClient = &http.Client{Timeout: 10 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+
+// servers passes a request on to the relay, which keeps the list.
+func (s *Server) servers(w http.ResponseWriter, r *http.Request) {
+	path := "/servers"
+	if id := r.PathValue("id"); id != "" {
+		path += "/" + url.PathEscape(id)
+	}
+	var in struct {
+		Blocked bool `json:"blocked"`
+	}
+	if r.Method == http.MethodPut && !decode(w, r, &in) {
+		return
+	}
+	body, _ := json.Marshal(in)
+	req, err := http.NewRequestWithContext(r.Context(), r.Method, s.opt.RelayURL+path, bytes.NewReader(body))
+	if err != nil {
+		failErr(w, err)
+		return
+	}
+	if r.Method != http.MethodPut {
+		req.Body, req.ContentLength = http.NoBody, 0
+	}
+	req.Header.Set("Authorization", "Bearer "+s.opt.RelaySecret)
+	req.Header.Set("User-Agent", "Doggofon")
+	resp, err := relayClient.Do(req)
+	if err != nil {
+		slog.Error("push relay", "err", err)
+		fail(w, http.StatusBadGateway, "relay_unreachable")
+		return
+	}
+	defer resp.Body.Close()
+	raw, err := io.ReadAll(io.LimitReader(resp.Body, 256<<10))
+	switch {
+	case resp.StatusCode == http.StatusNoContent:
+		w.WriteHeader(http.StatusNoContent)
+	case resp.StatusCode == http.StatusOK && err == nil && json.Valid(raw):
+		reply(w, json.RawMessage(raw))
+	default:
+		slog.Error("push relay", "status", resp.StatusCode)
+		fail(w, http.StatusBadGateway, "relay_unreachable")
+	}
+}

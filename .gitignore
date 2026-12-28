@@ -1,0 +1,13 @@
+/.tools
+/bin
+/data
+/testdata
+/models/*.onnx
+/internal/webui/dist/*
+!/internal/webui/dist/.gitkeep
+node_modules
+.DS_Store
+/apple/Local.xcconfig
+/apple/*.xcodeproj
+/apple/build*/
+xcuserdata/

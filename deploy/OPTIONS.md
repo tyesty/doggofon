@@ -1,0 +1,96 @@
+# More options
+
+Most people do not need this page. The [installation guide](INSTALL.md) is enough.
+
+Settings are in the file `.env` in your folder `doggofon`, one per line. After a change, run `bash doggofon.sh start`.
+
+## Without open ports
+
+If you cannot or do not want to open ports in the router, there are two ways:
+
+- **A tunnel**, for example [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/). You need a Cloudflare account and a domain there. Send the address to `http://` and the IP address of your computer with port `8470`. All pages and recordings then pass through Cloudflare.
+- **A VPN** to your home, for example WireGuard, which many routers have built in. Then Doggofon only works while the VPN is on, and you still need a reverse proxy with a certificate for your address.
+
+In both cases, answer the third question of the script with no.
+
+## With your own reverse proxy
+
+Answer the third question of the script with no. In your reverse proxy, such as Nginx Proxy Manager or Traefik, send the address to `http://` and the IP address of your computer with port `8470`. Port 8470 itself does not belong on the internet.
+
+If another program uses port 8470, choose another one with `DOGGOFON_PORT=8480`.
+
+## Live picture when you are out
+
+The live picture does not go through your address, but directly from your computer to the phone. If port 8555 (TCP and UDP) is forwarded in the router, this always works. Without it, Doggofon finds a direct way in many networks, but not in all. Then a relay (TURN server) can pass the picture on. It has to be reachable from the internet, so your own one belongs on a rented server. The video stays encrypted on the way.
+
+- **Your own [coturn](https://github.com/coturn/coturn)**, with `use-auth-secret` and `static-auth-secret=…` in its configuration. The secret is the same in both places:
+
+  ```
+  DOGGOFON_TURN_URL=turn:turn.example.com:3478
+  DOGGOFON_TURN_SECRET=…
+  ```
+
+- **Any other TURN server**, with the user and password you got for it:
+
+  ```
+  DOGGOFON_TURN_URL=turn:turn.example.com:3478
+  DOGGOFON_TURN_USER=…
+  DOGGOFON_TURN_PASSWORD=…
+  ```
+
+- **Cloudflare**, with a "Realtime TURN" key from a Cloudflare account:
+
+  ```
+  DOGGOFON_TURN_KEY=…
+  DOGGOFON_TURN_TOKEN=…
+  ```
+
+### STUN
+
+Your computer does not know its own address on the internet, so it asks a STUN server for it, and so does the phone. That server learns these addresses, but neither pictures nor sound. A public one from Cloudflare is preset and needs no account. You can choose any other one:
+
+```
+DOGGOFON_STUN=stun:stun.example.com:3478
+```
+
+If you only watch at home or through a VPN, leave the value empty. Then nobody is asked:
+
+```
+DOGGOFON_STUN=
+```
+
+## Own folders for data and videos
+
+By default, Docker keeps everything in volumes of its own. To put the videos on a bigger disk, for example, do this before the first start:
+
+1. Create the folder and hand it to Doggofon. On a Mac, use a folder in your home folder and leave out the second command.
+
+   ```bash
+   sudo mkdir -p /srv/doggofon/videos
+   ```
+
+   ```bash
+   sudo chown 1000:1000 /srv/doggofon/videos
+   ```
+
+2. Enter it in `.env`:
+
+   ```
+   DOGGOFON_VIDEOS_FOLDER=/srv/doggofon/videos
+   ```
+
+The same works for accounts and history with `DOGGOFON_DATA_FOLDER`. That one belongs on a built-in disk and not on a network share, because it holds the database. If you change a folder later, Doggofon starts with an empty one, and the old data stays where it was.
+
+## How long videos are kept
+
+Doggofon deletes videos without a label after 30 days. `DOGGOFON_KEEP_DAYS=14` makes that sooner. To delete everything at once, open Settings, Administration in the browser and choose "Delete all recordings".
+
+## Without the script
+
+The script only writes two files and starts Docker Compose. You can do that yourself:
+
+1. Download [compose.yaml](compose.yaml) and [env.example](env.example) to a folder, and rename `env.example` to `.env`.
+2. Enter your values in `.env`.
+3. Run `docker compose up -d`. The setup code is in `docker logs doggofon`.
+
+All other settings, such as signing in with a provider (OIDC), are in [Running Doggofon on a server](../docs/server.md).
