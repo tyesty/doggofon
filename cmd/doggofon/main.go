@@ -322,12 +322,10 @@ func busy() error {
 		return err
 	}
 	defer db.Close()
-	s, err := db.Running()
-	if err != nil {
-		return err
-	}
-	if s.ID == 0 {
+	if _, err := db.Running(); errors.Is(err, store.ErrNotFound) {
 		return errors.New("nothing is recorded")
+	} else if err != nil {
+		return err
 	}
 	fmt.Println("recording")
 	return nil
