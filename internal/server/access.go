@@ -140,6 +140,12 @@ func (s *Server) signedIn(r *http.Request) bool {
 	return s.opt.Auth != nil && s.opt.Auth.User(r) != nil
 }
 
+// stillIn tells whether somebody who holds a connection open may keep it. Without sign-in only
+// this machine gets here.
+func (s *Server) stillIn(r *http.Request) bool {
+	return s.opt.Auth == nil || s.signedIn(r) || s.mayPublish(r)
+}
+
 func (s *Server) mayPublish(r *http.Request) bool {
 	id, ok := strings.CutPrefix(r.URL.Path, "/api/cameras/")
 	if !ok {

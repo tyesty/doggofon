@@ -7,6 +7,8 @@
   "vars": { "APNS_TOPIC": "dev.tyesty.kaz" },
   // Set with `wrangler secret put`: APNS_KEY (the .p8 file), APNS_KEY_ID, APNS_TEAM_ID, ADMIN_SECRET
   "durable_objects": { "bindings": [{ "name": "RELAY", "class_name": "Relay" }] },
+  // Requests from one internet connection within a minute; a server needs two an hour.
+  "ratelimits": [{ "name": "VISITS", "namespace_id": "8470", "simple": { "limit": 60, "period": 60 } }],
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Relay"] }],
   "observability": { "enabled": false }
 }

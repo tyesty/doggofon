@@ -22,6 +22,8 @@ var (
 	ErrUnknown     = errors.New("push: the relay does not know the access key")
 	ErrRefused     = errors.New("push: the relay has blocked this server")
 	ErrUnreachable = errors.New("push: the relay does not answer")
+	ErrBusy        = errors.New("push: the relay takes no more servers right now")
+	ErrProof       = errors.New("push: Apple did not confirm the app")
 )
 
 const (
@@ -37,8 +39,15 @@ const (
 var (
 	access = regexp.MustCompile(`^(dgf_[A-Za-z0-9_-]{43})@([a-z0-9](?:[a-z0-9.-]*[a-z0-9])?(?::\d{1,5})?)$`)
 	host   = regexp.MustCompile(`^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?(?::\d{1,5})?$`)
-	code   = regexp.MustCompile(`^[A-Za-z0-9_-]{16,100}$`)
 )
+
+// Proof is what the app got from Apple for a challenge of the relay. It shows that the genuine app
+// introduces this server, and only the relay can judge it.
+type Proof struct {
+	Challenge string `json:"challenge"`
+	Key       string `json:"key"`
+	Statement string `json:"statement"`
+}
 
 // Relay gets provider tokens from somebody who has the app maker's key. Notifications still
 // go straight to Apple; the relay never sees them.
@@ -54,6 +63,8 @@ type Relay struct {
 	made   time.Time
 	err    error
 	tried  time.Time
+	// unmet is why the last introduction failed.
+	unmet error
 }
 
 func NewRelay() *Relay {
@@ -69,7 +80,7 @@ func (r *Relay) SetAccess(key string) error {
 	}
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	r.access, r.token, r.err, r.tried = key, "", nil, time.Time{}
+	r.access, r.token, r.err, r.tried, r.unmet = key, "", nil, time.Time{}, nil
 	return nil
 }
 
@@ -80,13 +91,21 @@ func (r *Relay) Missing() bool {
 	return r.access == "" || errors.Is(r.err, ErrUnknown)
 }
 
-// Join introduces this server with the code that is part of the app and returns its access key.
-func (r *Relay) Join(ctx context.Context, at, with string) (string, error) {
-	if !host.MatchString(at) || !code.MatchString(with) {
+// Join introduces this server with the app's proof and returns its access key.
+func (r *Relay) Join(ctx context.Context, at string, proof Proof) (key string, err error) {
+	if !host.MatchString(at) || proof.Challenge == "" || proof.Key == "" || proof.Statement == "" {
 		return "", ErrAccess
 	}
+	defer func() {
+		r.mu.Lock()
+		r.unmet = err
+		r.mu.Unlock()
+	}()
 	var out struct{ Key string }
-	if err := r.ask(ctx, at, "/join", with, &out); err != nil {
+	if err := r.ask(ctx, at, "/join", "", struct {
+		Name string `json:"name"`
+		Proof
+	}{r.Name(), proof}, &out); err != nil {
 		return "", err
 	}
 	if parts := access.FindStringSubmatch(out.Key); parts == nil || parts[2] != at {
@@ -99,6 +118,9 @@ func (r *Relay) Join(ctx context.Context, at, with string) (string, error) {
 func (r *Relay) Problem() error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	if r.unmet != nil {
+		return r.unmet
+	}
 	return r.err
 }
 
@@ -137,7 +159,7 @@ func (r *Relay) fetch(ctx context.Context, key string) (token, topic string, age
 		Token, Topic string
 		Age          int
 	}
-	if err := r.ask(ctx, parts[2], "/token", parts[1], &out); err != nil {
+	if err := r.ask(ctx, parts[2], "/token", parts[1], map[string]string{"name": r.Name()}, &out); err != nil {
 		return "", "", 0, err
 	}
 	if out.Token == "" || out.Topic == "" || out.Age < 0 {
@@ -146,17 +168,22 @@ func (r *Relay) fetch(ctx context.Context, key string) (token, topic string, age
 	return out.Token, out.Topic, time.Duration(out.Age) * time.Second, nil
 }
 
-func (r *Relay) ask(ctx context.Context, at, path, secret string, out any) error {
+func (r *Relay) ask(ctx context.Context, at, path, secret string, in, out any) error {
 	scheme := "https"
 	if name, _, _ := strings.Cut(at, ":"); name == "localhost" || name == "127.0.0.1" {
 		scheme = "http" // stays on this machine
 	}
-	body, _ := json.Marshal(map[string]string{"name": r.Name()})
+	body, err := json.Marshal(in)
+	if err != nil {
+		return err
+	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, scheme+"://"+at+path, bytes.NewReader(body))
 	if err != nil {
 		return ErrAccess
 	}
-	req.Header.Set("Authorization", "Bearer "+secret)
+	if secret != "" {
+		req.Header.Set("Authorization", "Bearer "+secret)
+	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("User-Agent", "Doggofon")
 	resp, err := r.HTTP.Do(req)
@@ -174,6 +201,10 @@ func (r *Relay) ask(ctx context.Context, at, path, secret string, out any) error
 		return ErrUnknown
 	case http.StatusForbidden:
 		return ErrRefused
+	case http.StatusUnprocessableEntity:
+		return ErrProof
+	case http.StatusServiceUnavailable, http.StatusTooManyRequests:
+		return ErrBusy
 	}
 	return fmt.Errorf("%w: status %d", ErrUnreachable, resp.StatusCode)
 }

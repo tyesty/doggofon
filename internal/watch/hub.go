@@ -108,6 +108,7 @@ type watched struct {
 	sample  store.Sample
 	// speakers are the devices that play what Doggofon sends to this camera.
 	speakers map[chan int64]bool
+	called   int64 // the recording they were last asked to play
 	battery  *Battery
 	// flat is set while people know that the battery is low.
 	flat bool
@@ -834,6 +835,10 @@ func (h *Hub) clip(c *watched, e *Episode, ev store.Event) {
 	dir := h.ClipDir(ev.SessionID)
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		slog.Error("clip", "err", err)
+		return
+	}
+	if n, err := free(dir); err == nil && n < spare {
+		slog.Error("clip", "err", "the disk is almost full", "free", n)
 		return
 	}
 	select {

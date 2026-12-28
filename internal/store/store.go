@@ -116,7 +116,7 @@ func Open(path string) (*Store, error) {
 func upgrade(db *sql.DB) error {
 	const word, number = "TEXT NOT NULL DEFAULT ''", "INTEGER NOT NULL DEFAULT 0"
 	for _, c := range [][3]string{{"devices", "kind", word}, {"devices", "lang", word}, {"sessions", "name", word},
-		{"sessions", "target", number}, {"sessions", "archived", number}, {"events", "dog", number}, {"events", "seen", number}, {"events", "before", word}, {"session_cameras", "kind", word}, {"cameras", "config", word}} {
+		{"sessions", "target", number}, {"sessions", "archived", number}, {"events", "dog", number}, {"events", "seen", number}, {"events", "before", word}, {"session_cameras", "kind", word}, {"cameras", "config", word}, {"tokens", "account", word}} {
 		var n int
 		if err := db.QueryRow(`SELECT count(*) FROM pragma_table_info(?) WHERE name=?`, c[0], c[1]).Scan(&n); err != nil {
 			return err
@@ -126,6 +126,10 @@ func upgrade(db *sql.DB) error {
 				return err
 			}
 		}
+	}
+	// Tokens from before the column only have a name.
+	if _, err := db.Exec(`UPDATE tokens SET account=(SELECT id FROM accounts WHERE name=owner) WHERE account='' AND owner IN (SELECT name FROM accounts)`); err != nil {
+		return err
 	}
 	// Sessions from before the column, as far as the cameras still exist.
 	_, err := db.Exec(`UPDATE session_cameras SET kind=(SELECT kind FROM cameras WHERE id=camera) WHERE kind='' AND camera IN (SELECT id FROM cameras)`)
@@ -583,6 +587,8 @@ type Device struct {
 	Signin string
 	// Owner tells whose device it is.
 	Owner string
+	// Admin tells whether it belongs to somebody who looks after Doggofon.
+	Admin bool
 }
 
 // SetDevice registers a device for a sign-in.
@@ -611,7 +617,8 @@ func (s *Store) ForgetKind(kind string) error {
 
 // Devices lists the tokens of one kind of everyone whose sign-in is still valid.
 func (s *Store) Devices(kind string) ([]Device, error) {
-	rows, err := s.db.Query(`SELECT d.token, d.sandbox, d.kind, d.lang, d.signin, CASE WHEN json_valid(CAST(s.user AS TEXT)) THEN COALESCE(json_extract(CAST(s.user AS TEXT), '$.subject'), '') ELSE '' END FROM devices d JOIN signins s ON s.hash=d.signin WHERE s.expires>? AND d.kind=?`, time.Now().UnixMilli(), kind)
+	rows, err := s.db.Query(`SELECT d.token, d.sandbox, d.kind, d.lang, d.signin, CASE WHEN json_valid(CAST(s.user AS TEXT)) THEN COALESCE(json_extract(CAST(s.user AS TEXT), '$.subject'), '') ELSE '' END,
+		CASE WHEN json_valid(CAST(s.user AS TEXT)) THEN COALESCE(json_extract(CAST(s.user AS TEXT), '$.admin'), 0) ELSE 0 END FROM devices d JOIN signins s ON s.hash=d.signin WHERE s.expires>? AND d.kind=?`, time.Now().UnixMilli(), kind)
 	if err != nil {
 		return nil, err
 	}
@@ -619,7 +626,7 @@ func (s *Store) Devices(kind string) ([]Device, error) {
 	var list []Device
 	for rows.Next() {
 		var d Device
-		if err := rows.Scan(&d.Token, &d.Sandbox, &d.Kind, &d.Lang, &d.Signin, &d.Owner); err != nil {
+		if err := rows.Scan(&d.Token, &d.Sandbox, &d.Kind, &d.Lang, &d.Signin, &d.Owner, &d.Admin); err != nil {
 			return nil, err
 		}
 		list = append(list, d)
@@ -636,9 +643,9 @@ type Token struct {
 	Used    time.Time `json:"used,omitzero"`
 }
 
-// AddToken stores a token by its hash.
-func (s *Store) AddToken(name, hash, owner string) error {
-	_, err := s.db.Exec(`INSERT INTO tokens (name, hash, owner, created) VALUES (?,?,?,?)`, name, hash, owner, time.Now().UnixMilli())
+// AddToken stores a token by its hash. The owner is a name to show, the account is whose it is.
+func (s *Store) AddToken(name, hash, owner, account string) error {
+	_, err := s.db.Exec(`INSERT INTO tokens (name, hash, owner, account, created) VALUES (?,?,?,?,?)`, name, hash, owner, account, time.Now().UnixMilli())
 	return err
 }
 

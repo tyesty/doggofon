@@ -191,6 +191,11 @@ func (s *Server) voice(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusNotFound, "not_found")
 		return
 	}
+	// A filming device only gets what it is asked to play right now.
+	if camera := r.PathValue("id"); camera != "" && !s.signedIn(r) && s.hub.Called(camera) != id {
+		fail(w, http.StatusNotFound, "not_found")
+		return
+	}
 	w.Header().Set("Content-Type", "audio/mp4")
 	w.Header().Set("Cache-Control", "private, max-age=86400")
 	http.ServeFile(w, r, s.voicePath(id))
@@ -232,6 +237,9 @@ func (s *Server) calls(w http.ResponseWriter, r *http.Request) {
 		case id := <-ch:
 			line = fmt.Sprintf("data: {\"voice\":%d}\n\n", id)
 		case <-time.After(callsKeepOpen):
+			if !s.stillIn(r) {
+				return
+			}
 			line = ": still there\n\n"
 		}
 	}

@@ -2,8 +2,11 @@ package auth
 
 import (
 	"cmp"
+	"crypto/hmac"
 	"crypto/rand"
+	"crypto/sha256"
 	"crypto/subtle"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -70,6 +73,22 @@ func (l *limits) allow(key string) bool {
 	return (*b).Allow()
 }
 
+// knownCookie stays in a browser from which somebody signed in to an account.
+const knownCookie = "doggofon_known"
+
+func (a *Auth) known(account string) string {
+	m := hmac.New(sha256.New, []byte(a.cfg.Key))
+	m.Write([]byte("known:" + account))
+	return hex.EncodeToString(m.Sum(nil))
+}
+
+// knows tells whether somebody signed in to this account from this browser before. They have tries
+// of their own, so that strangers who guess at a name cannot keep its owner out.
+func (a *Auth) knows(r *http.Request, account string) bool {
+	c, err := r.Cookie(knownCookie)
+	return err == nil && a.cfg.Key != "" && hmac.Equal([]byte(c.Value), []byte(a.known(account)))
+}
+
 // ceremony is a passkey that the browser is just making or using.
 type ceremony struct {
 	session webauthn.SessionData
@@ -133,11 +152,12 @@ func (a *Auth) openAccounts() error {
 		return err
 	}
 	if len(list) == 0 && a.cfg.Issuer == "" {
-		n, err := rand.Int(rand.Reader, big.NewInt(1e8))
+		// Long enough to need no limit, with which strangers could keep the owner out.
+		n, err := rand.Int(rand.Reader, big.NewInt(1e12))
 		if err != nil {
 			return err
 		}
-		a.setupCode = fmt.Sprintf("%08d", n)
+		a.setupCode = fmt.Sprintf("%012d", n)
 	}
 	return nil
 }
@@ -255,9 +275,6 @@ func (a *Auth) passwordLogin(w http.ResponseWriter, r *http.Request) (any, error
 	if err := read(w, r, &in); err != nil {
 		return nil, err
 	}
-	if !a.limits.allow("name:" + strings.ToLower(strings.TrimSpace(in.Name))) {
-		return nil, ErrTooMany
-	}
 	if len(in.Password) > 4*passwordMax {
 		return nil, ErrWrongPassword
 	}
@@ -267,6 +284,13 @@ func (a *Auth) passwordLogin(w http.ResponseWriter, r *http.Request) (any, error
 			return nil, err
 		}
 		acc = &store.Account{}
+	}
+	bucket := "name:" + strings.ToLower(strings.TrimSpace(in.Name))
+	if acc.ID != "" && a.knows(r, acc.ID) {
+		bucket = "known:" + acc.ID
+	}
+	if !a.limits.allow(bucket) {
+		return nil, ErrTooMany
 	}
 	if !checkPassword(acc.Password, in.Password) {
 		return nil, ErrWrongPassword
@@ -284,9 +308,7 @@ func (a *Auth) begin(options any, session *webauthn.SessionData, e *enrollment) 
 			delete(a.ceremonies, k)
 		}
 	}
-	if len(a.ceremonies) >= maxStates {
-		clear(a.ceremonies)
-	}
+	dropOldest(a.ceremonies, func(c ceremony) time.Time { return c.expires })
 	a.ceremonies[id] = ceremony{*session, e, now.Add(ceremonyLife)}
 	return map[string]any{"id": id, "options": options}
 }
@@ -382,9 +404,6 @@ type claim struct {
 func (a *Auth) enrollment(r *http.Request, c claim) (*enrollment, error) {
 	switch {
 	case c.Code != "":
-		if !a.limits.allow("setup") {
-			return nil, ErrTooMany
-		}
 		digits := strings.Join(strings.Fields(c.Code), "")
 		if want := a.SetupCode(); want == "" || subtle.ConstantTimeCompare([]byte(digits), []byte(want)) != 1 {
 			return nil, ErrWrongCode
@@ -408,6 +427,9 @@ func (a *Auth) enrollment(r *http.Request, c claim) (*enrollment, error) {
 	u := a.User(r)
 	if u == nil || u.Account == "" {
 		return nil, ErrSignIn
+	}
+	if !a.limits.allow("own:" + u.Account) { // every change can interrupt all pictures for a moment
+		return nil, ErrTooMany
 	}
 	acc, err := a.cfg.Accounts.Account(u.Account)
 	if err != nil {
@@ -485,12 +507,26 @@ func (a *Auth) enroll(e *enrollment, password string, key *webauthn.Credential, 
 	a.setupCode = ""
 	// Somebody who knew the old password must not stay signed in.
 	if e.invite != "" || password != "" {
-		if err := a.cfg.Accounts.EndSignins(acc.ID, keep); err != nil {
+		if err := a.end(acc.ID, keep); err != nil {
 			return nil, err
 		}
 	}
-	log.Printf("auth: %s has a new way to sign in", acc.Name)
+	if e.invite != "" {
+		if err := a.cfg.Accounts.EndTokens(acc.ID); err != nil {
+			return nil, err
+		}
+	}
+	log.Printf("auth: %q has a new way to sign in", acc.Name)
 	return &acc, nil
+}
+
+// end signs an account out everywhere except for one sign-in, also from what is open right now.
+func (a *Auth) end(id, keep string) error {
+	n, err := a.cfg.Accounts.EndSignins(id, keep)
+	if n > 0 && a.Ended != nil {
+		a.Ended()
+	}
+	return err
 }
 
 // enrolled ends an enrollment. Who was signed in already stays where they are.
@@ -680,7 +716,10 @@ func (a *Auth) SetAdmin(by *User, id string, admin bool) error {
 		return err
 	}
 	acc.Admin = admin
-	return a.cfg.Accounts.SaveAccount(*acc)
+	if err := a.cfg.Accounts.SaveAccount(*acc); err != nil || admin {
+		return err
+	}
+	return a.cfg.Accounts.EndTokens(id) // only admins have assistants
 }
 
 // Remove deletes an account and signs it out everywhere.
@@ -690,5 +729,8 @@ func (a *Auth) Remove(by *User, id string) error {
 	}
 	a.enrolling.Lock()
 	defer a.enrolling.Unlock()
+	if err := a.end(id, ""); err != nil {
+		return err
+	}
 	return a.cfg.Accounts.DeleteAccount(id)
 }

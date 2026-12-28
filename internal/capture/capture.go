@@ -82,7 +82,9 @@ func (c *Camera) repeat(ctx context.Context, read func(context.Context) error) {
 func (c *Camera) input() []string {
 	return []string{"-hide_banner", "-nostdin", "-v", "error", "-fflags", "nobuffer",
 		// With more threads, ffmpeg decodes ahead and hands each picture out a second late.
-		"-threads", "1", "-analyzeduration", "2000000", "-rtsp_transport", "tcp", "-i", c.URL}
+		"-threads", "1", "-analyzeduration", "2000000", "-rtsp_transport", "tcp",
+		// Twice as much as 4K; a broken camera must not use up the memory.
+		"-max_pixels", "16600000", "-i", c.URL}
 }
 
 func (c *Camera) readSound(ctx context.Context) error {

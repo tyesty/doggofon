@@ -108,17 +108,17 @@ func (s *site) invite(name string, admin bool) string {
 func TestSetupNeedsTheCodeAndWorksOnce(t *testing.T) {
 	s := open(t, Config{})
 	code := s.a.SetupCode()
-	if len(code) != 8 {
+	if len(code) != 12 {
 		t.Fatalf("code %q", code)
 	}
-	wrong := "00000000"
+	wrong := "000000000000"
 	if code == wrong {
-		wrong = "11111111"
+		wrong = "111111111111"
 	}
 	s.refused("wrong_code", "enroll/password", "", map[string]any{"code": wrong, "name": "Eve", "password": secret})
 	s.refused("login_required", "enroll/password", "", map[string]any{"name": "Eve", "password": secret})
 	s.refused("bad_password", "enroll/password", "", map[string]any{"code": code, "name": "Anna", "password": "short"})
-	s.refused("person_required", "enroll/password", "", map[string]any{"code": code[:4] + " " + code[4:], "name": " ", "password": secret})
+	s.refused("person_required", "enroll/password", "", map[string]any{"code": code[:4] + " " + code[4:8] + " " + code[8:], "name": " ", "password": secret})
 	u := s.user(s.first())
 	if u == nil || u.Name != "Anna" || !u.Admin {
 		t.Fatalf("%+v", u)
@@ -130,12 +130,88 @@ func TestSetupNeedsTheCodeAndWorksOnce(t *testing.T) {
 	}
 }
 
-func TestSetupCodeCannotBeGuessed(t *testing.T) {
-	s := open(t, Config{})
-	for range 10 {
-		s.post("enroll/password", "", map[string]any{"code": "x", "name": "Eve", "password": secret})
+// Strangers must not be able to keep people out by guessing.
+func TestStrangersDoNotLockAnybodyOut(t *testing.T) {
+	s := open(t, Config{Key: "key"})
+	for range 12 {
+		s.refused("wrong_code", "enroll/password", "", map[string]any{"code": "x", "name": "Eve", "password": secret})
 	}
-	s.refused("too_many", "enroll/password", "", map[string]any{"code": s.a.SetupCode(), "name": "Eve", "password": secret})
+	s.first()
+	try := func(password, known string) (int, string) {
+		raw, _ := json.Marshal(map[string]any{"name": "Anna", "password": password})
+		r := httptest.NewRequest("POST", "https://dog.example/auth/password", bytes.NewReader(raw))
+		r.AddCookie(&http.Cookie{Name: knownCookie, Value: known})
+		w := httptest.NewRecorder()
+		s.mux.ServeHTTP(w, r)
+		for _, c := range w.Result().Cookies() {
+			if c.Name == knownCookie {
+				return w.Code, c.Value
+			}
+		}
+		return w.Code, ""
+	}
+	code, known := try(secret, "")
+	if code != 200 || known == "" {
+		t.Fatal(code)
+	}
+	for range 12 {
+		try("wrong horse", "made up")
+	}
+	if code, _ := try(secret, "made up"); code != 429 {
+		t.Error("a stranger can go on guessing", code)
+	}
+	if code, _ := try(secret, known); code != 200 {
+		t.Error("the owner is locked out", code)
+	}
+}
+
+func TestWhatEndsWithAnAccount(t *testing.T) {
+	s := open(t, Config{})
+	anna := s.first()
+	cut := 0
+	s.a.Ended = func() { cut++ }
+	accept := func(link, name string) string {
+		s.Helper()
+		code, _, cookie := s.post("enroll/password", "", map[string]any{"invite": link[strings.Index(link, "#")+1:], "name": name, "password": secret})
+		if code != 200 {
+			s.Fatal(code)
+		}
+		return cookie
+	}
+	link, err := s.a.Invite("Ben", true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ben := s.user(accept(link, "Ben"))
+	if cut != 0 {
+		t.Error("a new person interrupts the picture")
+	}
+	assistant := func(token string) {
+		t.Helper()
+		if err := s.db.AddToken("Assistant", token, "Ben", ben.Subject); err != nil {
+			t.Fatal(err)
+		}
+	}
+	works := func(token string) bool { ok, _ := s.db.UseToken(token); return ok }
+	assistant("one")
+	if link, err = s.a.Relink(ben.Account); err != nil {
+		t.Fatal(err)
+	}
+	accept(link, "Benno") // with another name
+	if works("one") || cut != 1 {
+		t.Error("a link leaves the assistant or the open picture", cut)
+	}
+	assistant("two")
+	if err := s.a.SetAdmin(s.user(anna), ben.Account, false); err != nil || works("two") {
+		t.Error("the assistant outlives the rights", err)
+	}
+	assistant("three")
+	if err := s.a.Remove(s.user(anna), ben.Account); err != nil || works("three") || cut != 2 {
+		t.Error("something is left of the account", err, cut)
+	}
+	if s.user(anna) == nil {
+		t.Error("Anna is signed out as well")
+	}
 }
 
 func TestPassword(t *testing.T) {

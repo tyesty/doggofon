@@ -48,6 +48,8 @@ type Config struct {
 	ProviderName string // what the provider is called on the sign-in page
 	// Accounts holds the people whom Doggofon signs in itself; nil without them.
 	Accounts *store.Store
+	// Key signs the cookie that tells a browser from which somebody signed in before from a stranger's.
+	Key string
 }
 
 // Sessions stores sessions; the store package implements it.
@@ -66,11 +68,17 @@ const (
 	grantLife   = 2 * time.Minute
 )
 
+// Everybody as the allowed group lets in whoever the provider lets in.
+const Everybody = "*"
+
 // AppReturn is where the app's sign-in window ends; the app catches it, the browser never loads it.
 const AppReturn = "doggofon://auth"
 
 // Auth handles sign-in and finds the user of a request.
 type Auth struct {
+	// Ended is called when sign-ins of others were ended, so that open pictures can be cut off.
+	Ended func()
+
 	cfg      Config
 	sessions Sessions
 	provider *oidc.Provider
@@ -129,6 +137,17 @@ func New(ctx context.Context, cfg Config, sessions Sessions) (*Auth, error) {
 	if cfg.ClientID == "" || cfg.PublicURL == "" {
 		return nil, errors.New("OIDC_CLIENT_ID and DOGGOFON_URL are required with OIDC_ISSUER")
 	}
+	// With a public provider, anybody in the world could come in.
+	if cfg.AllowedGroup == "" {
+		return nil, errors.New("OIDC_ALLOWED_GROUP is required with OIDC_ISSUER: the group that may sign in, or * for everybody whom the provider lets in")
+	}
+	if cfg.AllowedGroup == Everybody {
+		cfg.AllowedGroup = ""
+		a.cfg = cfg
+	}
+	if cfg.AdminGroup == "" {
+		log.Print("auth: everybody who may sign in is an admin; OIDC_ADMIN_GROUP limits that")
+	}
 	p, err := oidc.NewProvider(ctx, cfg.Issuer)
 	if err != nil {
 		return nil, fmt.Errorf("oidc provider: %w", err)
@@ -165,6 +184,9 @@ func (a *Auth) User(r *http.Request) *User {
 	}
 	if u.Account != "" {
 		return a.current(u.Account)
+	}
+	if a.cfg.Accounts != nil && a.cfg.Issuer == "" {
+		return nil // from a provider that is no longer used
 	}
 	return &u
 }
@@ -229,12 +251,33 @@ func (a *Auth) Login(w http.ResponseWriter, r *http.Request) {
 	}
 	st.expires = now.Add(stateLife)
 	// Anybody can begin a sign-in, so unfinished ones must not fill the memory.
-	if len(a.states) >= maxStates {
-		clear(a.states)
-	}
+	dropOldest(a.states, func(s flowState) time.Time { return s.expires })
 	a.states[state] = st
 	a.mu.Unlock()
+	// Only the browser that began a sign-in can finish it.
+	http.SetCookie(w, a.cookie(stateCookie(state), hashToken(state), "/auth/callback", stateLife))
 	http.Redirect(w, r, a.oauth.AuthCodeURL(state, oauth2.S256ChallengeOption(verifier)), http.StatusFound)
+}
+
+func stateCookie(state string) string { return "doggofon_state_" + hashToken(state)[:12] }
+
+func (a *Auth) cookie(name, value, path string, life time.Duration) *http.Cookie {
+	return &http.Cookie{Name: name, Value: value, Path: path, Expires: time.Now().Add(life), MaxAge: int(life / time.Second),
+		HttpOnly: true, Secure: strings.HasPrefix(a.cfg.PublicURL, "https://"), SameSite: http.SameSiteLaxMode}
+}
+
+// dropOldest makes room for one more when a map is full.
+func dropOldest[V any](m map[string]V, expires func(V) time.Time) {
+	if len(m) < maxStates {
+		return
+	}
+	oldest := ""
+	for k, v := range m {
+		if oldest == "" || expires(v).Before(expires(m[oldest])) {
+			oldest = k
+		}
+	}
+	delete(m, oldest)
 }
 
 // Callback finishes the sign-in and sets the session cookie.
@@ -255,12 +298,14 @@ func (a *Auth) Callback(w http.ResponseWriter, r *http.Request) {
 		}
 		http.Redirect(w, r, "/?signin="+code, http.StatusFound)
 	}
-	if !ok || time.Now().After(st.expires) {
+	mine, err := r.Cookie(stateCookie(q.Get("state")))
+	if !ok || time.Now().After(st.expires) || err != nil || mine.Value != hashToken(q.Get("state")) {
 		fail("expired")
 		return
 	}
+	http.SetCookie(w, a.cookie(mine.Name, "", "/auth/callback", -time.Second))
 	if e := q.Get("error"); e != "" {
-		log.Printf("auth: provider error %s: %s", e, q.Get("error_description"))
+		log.Printf("auth: provider error %q: %q", e, q.Get("error_description"))
 		fail("provider")
 		return
 	}
@@ -286,6 +331,9 @@ func (a *Auth) Callback(w http.ResponseWriter, r *http.Request) {
 // finish signs somebody in and returns where to go: the browser gets its
 // cookie, the app a code for its token.
 func (a *Auth) finish(w http.ResponseWriter, u User, t target) (string, error) {
+	if u.Account != "" {
+		http.SetCookie(w, a.cookie(knownCookie, a.known(u.Account), "/auth", appLife))
+	}
 	if t.Challenge != "" {
 		code := randomToken()
 		a.mu.Lock()
@@ -296,7 +344,7 @@ func (a *Auth) finish(w http.ResponseWriter, u User, t target) (string, error) {
 		}
 		a.grants[code] = appGrant{user: u, challenge: t.Challenge, expires: time.Now().Add(grantLife)}
 		a.mu.Unlock()
-		log.Printf("auth: %s signed in on the app (%s)", u.Name, t.Device)
+		log.Printf("auth: %q signed in on the app (%q)", u.Name, t.Device)
 		return AppReturn + "?code=" + url.QueryEscape(code), nil
 	}
 	token := randomToken()
@@ -305,11 +353,8 @@ func (a *Auth) finish(w http.ResponseWriter, u User, t target) (string, error) {
 	if err := a.sessions.CreateSession(hashToken(token), raw, expires); err != nil {
 		return "", err
 	}
-	http.SetCookie(w, &http.Cookie{
-		Name: cookieName, Value: token, Path: "/", Expires: expires,
-		HttpOnly: true, Secure: strings.HasPrefix(a.cfg.PublicURL, "https://"), SameSite: http.SameSiteLaxMode,
-	})
-	log.Printf("auth: %s signed in (admin=%v)", u.Name, u.Admin)
+	http.SetCookie(w, a.cookie(cookieName, token, "/", sessionLife))
+	log.Printf("auth: %q signed in (admin=%v)", u.Name, u.Admin)
 	return safeNext(t.Next), nil
 }
 
@@ -416,7 +461,8 @@ func claimList(v any) []string {
 // safeNext keeps redirects on this site.
 func safeNext(next string) string {
 	u, err := url.Parse(next)
-	if next == "" || err != nil || u.IsAbs() || u.Host != "" || !strings.HasPrefix(next, "/") || strings.HasPrefix(next, "//") {
+	if next == "" || err != nil || u.IsAbs() || u.Host != "" || !strings.HasPrefix(next, "/") || strings.HasPrefix(next, "//") ||
+		strings.Contains(next, "\\") || len(next) > 512 { // browsers read \ as /
 		return "/"
 	}
 	return next

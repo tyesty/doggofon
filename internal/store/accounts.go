@@ -103,21 +103,33 @@ func (s *Store) SaveAccount(a Account) error {
 
 // DeleteAccount removes a person with their sign-ins, devices and assistants.
 func (s *Store) DeleteAccount(id string) error {
-	a, err := s.Account(id)
-	if err != nil {
+	if _, err := s.EndSignins(id, ""); err != nil {
 		return err
 	}
-	if err := s.EndSignins(id, ""); err != nil {
-		return err
-	}
-	if _, err := s.db.Exec(`DELETE FROM tokens WHERE owner=?`, a.Name); err != nil {
+	if err := s.EndTokens(id); err != nil {
 		return err
 	}
 	return affected(s.db.Exec(`DELETE FROM accounts WHERE id=?`, id))
 }
 
-// EndSignins signs an account out everywhere, except for the sign-in with the hash keep.
-func (s *Store) EndSignins(id, keep string) error {
-	_, err := s.db.Exec(`DELETE FROM signins WHERE json_extract(CAST(user AS TEXT), '$.account')=? AND hash<>?`, id, keep)
+// EndSignins signs an account out everywhere, except for the sign-in with the hash keep,
+// and tells how many ended.
+func (s *Store) EndSignins(id, keep string) (int64, error) {
+	res, err := s.db.Exec(`DELETE FROM signins WHERE json_extract(CAST(user AS TEXT), '$.account')=? AND hash<>?`, id, keep)
+	if err != nil {
+		return 0, err
+	}
+	return res.RowsAffected()
+}
+
+// EndEverything signs everybody out and removes all assistants.
+func (s *Store) EndEverything() error {
+	_, err := s.db.Exec(`DELETE FROM signins; DELETE FROM tokens`)
+	return err
+}
+
+// EndTokens removes the assistants of an account.
+func (s *Store) EndTokens(account string) error {
+	_, err := s.db.Exec(`DELETE FROM tokens WHERE account=?`, account)
 	return err
 }

@@ -37,6 +37,29 @@ export function Push() {
   )
 }
 
+type Joining = { open: boolean; today: number; unusual: boolean }
+
+/** Whether the relay lets new servers in. */
+function Door() {
+  const { t } = useTranslation()
+  const client = useQueryClient()
+  const { data } = useQuery({ queryKey: ['joining'], queryFn: () => api<Joining>('GET', '/servers/joining') })
+  const open = useMutation({ mutationFn: (on: boolean) => api('PUT', '/servers/joining', { open: on }), onSettled: () => client.invalidateQueries({ queryKey: ['joining'] }) })
+  if (!data) return null
+  return (
+    <div className="card stack">
+      <div className="row">
+        <label className="row grow">
+          <span className="grow"><strong className="block">{t('servers.joining')}</strong>{data.today > 0 && <span className="quiet">{t('servers.today', { count: data.today })}</span>}</span>
+          <input type="checkbox" role="switch" checked={open.isPending ? open.variables : data.open} disabled={open.isPending} onChange={(e) => open.mutate(e.target.checked)} />
+        </label>
+        <Help>{t('servers.joiningHelp')}</Help>
+      </div>
+      <ErrorNote error={open.error} />
+    </div>
+  )
+}
+
 type Server = { id: number; name: string; created: number; seen: number; blocked: boolean }
 
 /** The servers that get tokens from the relay. */
@@ -56,6 +79,7 @@ export function Servers() {
     <>
       <h2>{t('servers.title')}<Help>{t('servers.help')}</Help></h2>
       <ErrorNote error={error ?? remove.error} />
+      <Door />
       {data?.length === 0 && <p className="card quiet">{t('servers.none')}</p>}
       {!!data?.length && (
         <ul className="card list">

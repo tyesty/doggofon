@@ -52,6 +52,6 @@ COPY --from=go /out/doggofon /usr/local/bin/doggofon
 USER 1000:1000
 ENV DOGGOFON_SERVER=1 DOGGOFON_DATA=/data DOGGOFON_GO2RTC=/opt/doggofon/go2rtc DOGGOFON_ONNXRUNTIME=/opt/doggofon/libonnxruntime.so DOGGOFON_FURBO_LINK=/opt/doggofon/furbo-link DOGGOFON_FURBO_LIBRARY=/opt/doggofon/libIOTCAPIs_ALL.so DOGGOFON_MODEL=/opt/doggofon/yamnet.onnx DOGGOFON_VISION=/opt/doggofon/yolox_tiny.onnx TZ=Europe/Berlin
 VOLUME /data
-EXPOSE 8470 8555/tcp 8555/udp
+EXPOSE 8470 8557/tcp 8555/udp
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s CMD curl -fs http://127.0.0.1:8470/healthz || exit 1
 ENTRYPOINT ["doggofon"]

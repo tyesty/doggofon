@@ -97,7 +97,7 @@ Run these in the folder `doggofon`:
 | Find out what is wrong | `bash doggofon.sh check` |
 | See everything it can do | `bash doggofon.sh help` |
 
-You cannot break much: an update keeps a copy of your accounts and history first, and the script asks before it interrupts a recording.
+You cannot break much: an update keeps a copy of your accounts, your history and the old version first, and the script asks before it interrupts a recording. If you do not like an update, the script tells you how to go back.
 
 Doggofon deletes videos by itself after 30 days, except those you labelled.
 
@@ -118,7 +118,7 @@ Doggofon deletes videos by itself after 30 days, except those you labelled.
 
 ## Moving to another computer
 
-1. On the old one, run `bash doggofon.sh backup`. It tells you the folder in which everything is.
+1. On the old one, run `bash doggofon.sh backup`. It tells you the folder in which everything is. Then run `bash doggofon.sh stop`, so that not both use the cameras.
 2. Copy this folder to the new computer, into a new folder `doggofon` next to a fresh `doggofon.sh` (steps 2 and 3).
 3. There, run `bash doggofon.sh restore` with the name of the folder.
 4. In the router, forward the ports to the new computer.

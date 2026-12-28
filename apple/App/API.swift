@@ -1,4 +1,8 @@
+import CryptoKit
 import Foundation
+#if os(iOS)
+import DeviceCheck
+#endif
 
 struct Camera: Codable, Identifiable, Equatable, Sendable {
     let id, name, kind: String
@@ -506,17 +510,38 @@ struct API: Sendable {
     func setAdmin(_ on: Bool, for id: String) async throws { try await send(request("api/people/\(id)", "PUT", body: JSONEncoder().encode(["admin": on]))) }
     func remove(person id: String) async throws { try await send(request("api/people/\(id)", "DELETE")) }
 
+    #if os(iOS)
     /// Introduces the server to the relay for notifications if nobody has done that yet. Only admins may,
-    /// and the server says when it is needed. An older one does not know about it.
+    /// and the server says when it is needed. The relay wants Apple's word that the genuine app does this,
+    /// which only an iPhone or iPad can get.
     func introduceToRelay() async throws {
         struct Setup: Decodable { let admin: Bool; let pushMissing: Bool? }
         let relay = Bundle.main.object(forInfoDictionaryKey: "DoggofonRelay") as? String ?? ""
-        let code = Bundle.main.object(forInfoDictionaryKey: "DoggofonRelayCode") as? String ?? ""
-        guard !relay.isEmpty, !code.isEmpty else { return }
+        let service = DCAppAttestService.shared
+        guard let start = URL(string: "https://\(relay)/challenge"), !relay.isEmpty, service.isSupported else { return }
         let setup: Setup = try await get("api/setup")
         guard setup.admin, setup.pushMissing == true else { return }
-        try await send(request("api/push/join", "POST", body: JSONEncoder().encode(["relay": relay, "code": code])))
+        struct Question: Decodable { let challenge: String }
+        var ask = URLRequest(url: start)
+        ask.httpMethod = "POST"
+        let (raw, _) = try await URLSession.shared.data(for: ask)
+        let challenge = try JSONDecoder().decode(Question.self, from: raw).challenge
+        // Apple wants the same key again if its service was away.
+        let kept = "attestKey"
+        let key = if let old = UserDefaults.standard.string(forKey: kept) { old } else { try await service.generateKey() }
+        UserDefaults.standard.set(key, forKey: kept)
+        let statement: Data
+        do {
+            statement = try await service.attestKey(key, clientDataHash: Data(SHA256.hash(data: Data(challenge.utf8))))
+        } catch {
+            if (error as? DCError)?.code != .serverUnavailable { UserDefaults.standard.removeObject(forKey: kept) }
+            throw error
+        }
+        UserDefaults.standard.removeObject(forKey: kept)
+        let proof = ["relay": relay, "challenge": challenge, "key": key, "statement": statement.base64EncodedString()]
+        try await send(request("api/push/join", "POST", body: JSONEncoder().encode(proof)))
     }
+    #endif
     func reactions() async throws -> [Reaction] { try await get("api/reactions") }
     func setReaction(_ kind: String, _ value: String) async throws {
         try await send(request("api/reactions/\(kind)", "PUT", body: JSONEncoder().encode(["value": value])))

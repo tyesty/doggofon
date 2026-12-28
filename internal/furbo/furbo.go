@@ -300,6 +300,8 @@ func (d *Driver) Treat(ctx context.Context, c camera.Camera) error {
 
 const (
 	frameMax = 2 << 20
+	// heldMax is how much is kept while waiting for the start.
+	heldMax = 16 << 20
 	// aacMS is how long one piece of sound is: 1024 samples at 16 kHz.
 	aacMS = 64
 	// drift is how far sound may be from its arrival before the clock is set again.
@@ -323,7 +325,7 @@ func relay(from io.Reader, w io.Writer, alive func(first bool), treated chan<- b
 		ms    int64
 	}
 	var held []piece
-	var pictures, sounds int
+	var pictures, sounds, waiting int
 	seen, started := false, false
 	for {
 		if _, err := io.ReadFull(r, head[:]); err != nil {
@@ -370,6 +372,9 @@ func relay(from io.Reader, w io.Writer, alive func(first bool), treated chan<- b
 			sounds++
 		}
 		if !started && (pictures < 3 || (sounds == 0 && at-origin < startMS)) {
+			if waiting += len(data); waiting > heldMax {
+				return errors.New("the camera does not get going")
+			}
 			continue
 		}
 		started = true

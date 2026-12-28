@@ -34,6 +34,7 @@ import (
 
 const (
 	localPort = 8470
+	doorPort  = 8557 // where TCP connections for the live picture arrive on a server
 	lanPort   = 8471
 )
 
@@ -147,7 +148,7 @@ func run() error {
 		opt.Auth, err = auth.New(ctx, auth.Config{
 			Accounts: accounts, ProviderName: os.Getenv("OIDC_NAME"),
 			Issuer: os.Getenv("OIDC_ISSUER"), ClientID: os.Getenv("OIDC_CLIENT_ID"), ClientSecret: os.Getenv("OIDC_CLIENT_SECRET"),
-			PublicURL: opt.PublicURL, AllowedGroup: os.Getenv("OIDC_ALLOWED_GROUP"), AdminGroup: os.Getenv("OIDC_ADMIN_GROUP"),
+			PublicURL: opt.PublicURL, AllowedGroup: os.Getenv("OIDC_ALLOWED_GROUP"), AdminGroup: os.Getenv("OIDC_ADMIN_GROUP"), Key: opt.Key,
 		}, store.Signins{Store: db})
 		if err != nil {
 			return err
@@ -198,6 +199,14 @@ func run() error {
 	if err != nil {
 		return err
 	}
+	if hosted {
+		// The way for networks without UDP is open to the internet, so it does not lead to go2rtc directly.
+		l, err := net.Listen("tcp", fmt.Sprintf(":%d", doorPort))
+		if err != nil {
+			return err
+		}
+		go media.NewDoor(8555).Serve(ctx, l)
+	}
 	mediaDone := make(chan struct{})
 	go func() { defer close(mediaDone); m.Run(ctx, db.Cameras) }()
 	ready, cancel := context.WithTimeout(ctx, 10*time.Second)
@@ -240,8 +249,12 @@ func run() error {
 	opt.RelayURL, opt.RelaySecret = strings.TrimRight(os.Getenv("DOGGOFON_RELAY_URL"), "/"), os.Getenv("DOGGOFON_RELAY_SECRET")
 	srv := server.New(opt, hub, db, m)
 	opt.Notifier.Skip = srv.IsFilming
+	if opt.Auth != nil {
+		opt.Auth.Ended = m.Reload // go2rtc starts anew, which ends all open pictures
+	}
 	hub.Notify, hub.Follow = opt.Notifier.Notify, opt.Notifier.Follow
 	go opt.Notifier.Run(ctx)
+	go srv.GuardRelay(ctx)
 	if err := hub.Start(); err != nil {
 		return err
 	}
@@ -250,15 +263,15 @@ func run() error {
 	if hosted {
 		handler = srv.Guarded()
 	}
-	local := &http.Server{Handler: handler, ReadHeaderTimeout: 10 * time.Second}
+	local := &http.Server{Handler: handler, ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 2 * time.Minute, MaxHeaderBytes: 32 << 10}
 	go func() { failed <- local.Serve(listener) }()
 	if opt.Auth != nil {
 		if code := opt.Auth.SetupCode(); code != "" {
-			fmt.Printf("Nobody can sign in yet. Open %s and enter this setup code: %s %s\n", opt.PublicURL, code[:4], code[4:])
+			fmt.Printf("Nobody can sign in yet. Open %s and enter this setup code: %s %s\n", opt.PublicURL, code[:4], code[4:8]+" "+code[8:])
 		}
 	}
 	fmt.Println("Doggofon: " + env("DOGGOFON_URL", fmt.Sprintf("http://localhost:%d", localPort)))
-	home := &http.Server{Addr: fmt.Sprintf(":%d", lanPort), Handler: srv.Guarded(), ReadHeaderTimeout: 10 * time.Second,
+	home := &http.Server{Addr: fmt.Sprintf(":%d", lanPort), Handler: srv.Guarded(), ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 2 * time.Minute, MaxHeaderBytes: 32 << 10,
 		TLSConfig: &tls.Config{Certificates: []tls.Certificate{cert}, MinVersion: tls.VersionTLS12}}
 	if lan {
 		go func() { failed <- home.ListenAndServeTLS("", "") }()
@@ -285,8 +298,11 @@ func command(args []string) error {
 	if len(args) == 1 && args[0] == "busy" {
 		return busy()
 	}
+	if len(args) == 1 && args[0] == "signout" {
+		return signOut()
+	}
 	if args[0] != "access" || len(args) > 2 {
-		return errors.New("usage: doggofon access [name] prints a link with which somebody can sign in again, doggofon busy succeeds during a recording")
+		return errors.New("usage: doggofon access [name] prints a link with which somebody can sign in again, doggofon signout signs everybody out, doggofon busy succeeds during a recording")
 	}
 	base := os.Getenv("DOGGOFON_URL")
 	if base == "" {
@@ -313,6 +329,20 @@ func command(args []string) error {
 		return nil
 	}
 	return errors.New("there is no such account")
+}
+
+// signOut ends all sign-ins, for example after somebody lost access at the sign-in provider.
+func signOut() error {
+	db, err := store.Open(filepath.Join(env("DOGGOFON_DATA", "data"), "doggofon.db"))
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+	if err := db.EndEverything(); err != nil {
+		return err
+	}
+	fmt.Println("Everybody is signed out, and all assistants are removed.")
+	return nil
 }
 
 // busy lets scripts wait with an update until nothing is recorded.

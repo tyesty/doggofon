@@ -1,5 +1,6 @@
 // Package media runs go2rtc, which receives every camera once and hands it to Doggofon and to the
-// live view. Its control interface can start programs, so it only listens on this machine.
+// live view. Its control interface can start programs, so it only listens on this machine, wants a
+// password and has hardly anything left; otherwise web pages opened here could use it, too.
 package media
 
 import (
@@ -8,6 +9,7 @@ import (
 	"crypto/rand"
 	"crypto/subtle"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -27,6 +29,8 @@ import (
 	"github.com/tyesty/doggofon/internal/camera"
 	"github.com/tyesty/doggofon/internal/store"
 )
+
+const apiUser = "doggofon"
 
 // Options configures the manager.
 type Options struct {
@@ -51,8 +55,10 @@ type Manager struct {
 	// knows the secret in the address.
 	own    net.Listener
 	secret string
-	mu     sync.Mutex
-	list   []store.Camera
+	// password opens the control interface of go2rtc.
+	password string
+	mu       sync.Mutex
+	list     []store.Camera
 	// failed is what was last written down about a camera that gives nothing.
 	failed map[string]failure
 	quiet  *quiet
@@ -64,7 +70,7 @@ func New(opt Options) (*Manager, error) {
 	if err != nil {
 		return nil, err
 	}
-	m := &Manager{opt: opt, client: &http.Client{Timeout: 15 * time.Second}, reload: make(chan struct{}, 1), own: own, secret: rand.Text(), quiet: &quiet{out: os.Stderr}}
+	m := &Manager{opt: opt, client: &http.Client{Timeout: 15 * time.Second}, reload: make(chan struct{}, 1), own: own, secret: rand.Text(), password: rand.Text(), quiet: &quiet{out: os.Stderr}}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{secret}/{id}", m.stream)
 	go func() { _ = (&http.Server{Handler: mux, ReadHeaderTimeout: 5 * time.Second}).Serve(own) }()
@@ -200,7 +206,9 @@ func (m *Manager) writeConfig(cameras []store.Camera) (string, error) {
 		ice = append(ice, map[string]any{"urls": m.opt.STUN})
 	}
 	cfg := map[string]any{
-		"api":     map[string]any{"listen": fmt.Sprintf("127.0.0.1:%d", m.opt.APIPort)},
+		// Without local_auth, nobody on this machine would need the password.
+		"api": map[string]any{"listen": fmt.Sprintf("127.0.0.1:%d", m.opt.APIPort), "username": apiUser, "password": m.password,
+			"local_auth": true, "allow_paths": []string{"/api", "/api/webrtc"}},
 		"rtsp":    map[string]any{"listen": fmt.Sprintf("127.0.0.1:%d", m.opt.RTSPPort)},
 		"webrtc":  map[string]any{"listen": m.opt.WebRTCListen, "ice_servers": ice, "candidates": m.opt.Candidates},
 		"ffmpeg":  map[string]any{"bin": m.opt.FFmpeg},
@@ -262,14 +270,58 @@ func (m *Manager) once(ctx context.Context, cameras func() ([]store.Camera, erro
 	defer os.Remove(m.pidFile())
 	done := make(chan error, 1)
 	go func() { done <- cmd.Wait() }()
+	dead := make(chan struct{})
+	go m.watch(run, dead)
 	select {
 	case err := <-done:
 		return false, err
+	case <-dead:
+		stop()
+		<-done
+		return false, errors.New("it no longer hands out pictures")
 	case <-m.reload:
 		stop()
 		<-done
 		return true, nil
 	}
+}
+
+// How often go2rtc has to show that it still works, and how often it may fail.
+var checkEvery, checkFails = 15 * time.Second, 3
+
+// watch closes dead when go2rtc runs, but no longer answers. That happens after it ran out of
+// connections.
+func (m *Manager) watch(ctx context.Context, dead chan<- struct{}) {
+	tick := time.NewTicker(checkEvery)
+	defer tick.Stop()
+	for failed := 0; failed < checkFails; {
+		select {
+		case <-ctx.Done():
+			return
+		case <-tick.C:
+		}
+		if err := m.answers(); err != nil {
+			failed++
+		} else {
+			failed = 0
+		}
+	}
+	close(dead)
+}
+
+// answers asks go2rtc for a sign of life where Doggofon gets its pictures.
+func (m *Manager) answers() error {
+	c, err := net.DialTimeout("tcp", fmt.Sprintf("127.0.0.1:%d", m.opt.RTSPPort), 5*time.Second)
+	if err != nil {
+		return err
+	}
+	defer c.Close()
+	_ = c.SetDeadline(time.Now().Add(5 * time.Second))
+	if _, err := fmt.Fprintf(c, "OPTIONS rtsp://127.0.0.1:%d/ RTSP/1.0\r\nCSeq: 1\r\n\r\n", m.opt.RTSPPort); err != nil {
+		return err
+	}
+	_, err = io.ReadFull(c, make([]byte, 4))
+	return err
 }
 
 func (m *Manager) pidFile() string { return filepath.Join(m.opt.Dir, "go2rtc.pid") }
@@ -305,10 +357,16 @@ func (m *Manager) Reload() {
 // Ready waits until go2rtc answers.
 func (m *Manager) Ready(ctx context.Context) error {
 	for {
-		resp, err := m.client.Get(m.api("/api/streams", nil))
-		if err == nil {
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, m.api("/api", nil), nil)
+		if err != nil {
+			return err
+		}
+		req.SetBasicAuth(apiUser, m.password)
+		if resp, err := m.client.Do(req); err == nil {
 			resp.Body.Close()
-			return nil
+			if resp.StatusCode == http.StatusOK {
+				return nil
+			}
 		}
 		select {
 		case <-ctx.Done():
@@ -335,6 +393,7 @@ func (m *Manager) Offer(ctx context.Context, id string, publish bool, sdp []byte
 		return nil, err
 	}
 	req.Header.Set("Content-Type", "application/sdp")
+	req.SetBasicAuth(apiUser, m.password)
 	resp, err := m.client.Do(req)
 	if err != nil {
 		return nil, err

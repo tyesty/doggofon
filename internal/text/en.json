@@ -26,6 +26,8 @@
   "mood.stir": "Somebody else is moving",
   "push.test": "Test notification",
   "push.testText": "Notifications from Doggofon reach this device.",
+  "push.joins": "Many new servers",
+  "push.joinsText": "%d new servers within 24 hours. You can switch off new registrations under Administration, Servers.",
   "push.goal": "Target reached: %s",
   "push.goalText": "Come back calmly, best in a quiet moment.",
   "push.goalSound": "{dog} could be heard in between.",

@@ -67,6 +67,8 @@
     "own_account": "Only another admin can change your own account.",
     "push_refused": "This Doggofon may no longer send notifications. Ask the person who gave you the app.",
     "push_unreachable": "The relay does not answer right now. Try again later.",
+    "push_busy": "No new Doggofons are being registered right now. Open the app again tomorrow.",
+    "push_proof": "Apple could not confirm the app. Install the latest version from TestFlight or the App Store and open it again.",
     "push_off": "Notifications are not set up yet.",
     "push_failed": "Apple did not take the notification. The server's log says more.",
     "push_no_device": "No iPhone that allows notifications is signed in with your account. Open Doggofon there and sign in.",
@@ -506,7 +508,7 @@
     "account": "Welcome! First, your account",
     "code": "Setup code",
     "codeHelp": "Doggofon writes it to its log when it starts. You find it with “docker logs” and the name of the container. That way only somebody with access to the server can create the first account.",
-    "codePlaceholder": "e.g. 4829 1307",
+    "codePlaceholder": "e.g. 4829 1307 5526",
     "name": "Your name",
     "dog": "What is your dog called?",
     "next": "Next",
@@ -556,6 +558,10 @@
     "offText": "Sign in to the app on the iPhone."
   },
   "servers": {
+    "joining": "Let new servers in",
+    "joiningHelp": "Off: no new ones get in, and those on the list keep their notifications. For the case that many strangers suddenly register.",
+    "today_one": "{{count}} new server within 24 hours",
+    "today_other": "{{count}} new servers within 24 hours",
     "title": "Servers",
     "removeTitle": "Remove “{{name}}”?",
     "help": "All Doggofon servers that send notifications to the app. They register themselves as soon as an admin signs in to the app there.",

@@ -20,6 +20,8 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"golang.org/x/time/rate"
+
 	"github.com/tyesty/doggofon/internal/auth"
 	"github.com/tyesty/doggofon/internal/camera"
 	"github.com/tyesty/doggofon/internal/media"
@@ -73,7 +75,8 @@ type Server struct {
 	// voices holds the recordings for the dog, ffmpeg converts them.
 	voices, ffmpeg string
 	filming        filming
-	joining        sync.Mutex
+	offers         offers
+	introducing    sync.Mutex
 }
 
 // New creates the server.
@@ -163,7 +166,14 @@ func (s *Server) routes() http.Handler {
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("X-Frame-Options", "DENY")
 		h.Set("Referrer-Policy", "no-referrer")
-		h.Set("Content-Security-Policy", "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; media-src 'self' blob:; frame-ancestors 'none'")
+		h.Set("Content-Security-Policy", "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; media-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'")
+		if strings.HasPrefix(s.opt.PublicURL, "https://") {
+			h.Set("Strict-Transport-Security", "max-age=31536000")
+		}
+		// Nobody may keep a connection busy with a request that never ends.
+		if r.ContentLength != 0 {
+			_ = http.NewResponseController(w).SetReadDeadline(time.Now().Add(bodyTime))
+		}
 		if err := guard.Check(r); err != nil {
 			fail(w, http.StatusForbidden, "cross_origin")
 			return
@@ -171,6 +181,9 @@ func (s *Server) routes() http.Handler {
 		mux.ServeHTTP(w, r)
 	})
 }
+
+// bodyTime is enough for a voice recording over a slow connection.
+const bodyTime = 2 * time.Minute
 
 type sessionJSON struct {
 	ID    int64      `json:"id"`
@@ -286,7 +299,7 @@ func (s *Server) live(w http.ResponseWriter, r *http.Request) {
 	rc := http.NewResponseController(w)
 	tick := time.NewTicker(time.Second)
 	defer tick.Stop()
-	for {
+	for s.stillIn(r) { // somebody may be removed meanwhile
 		data, err := json.Marshal(s.state(lang(r)))
 		if err != nil {
 			return
@@ -810,6 +823,30 @@ func (s *Server) deleteCamera(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
+// offers slows down whoever keeps asking for connections, because go2rtc keeps the failed ones for
+// a while. Only cameras that exist count, so there are few.
+type offers struct {
+	mu   sync.Mutex
+	seen map[offerKey]*rate.Limiter
+}
+
+type offerKey struct {
+	camera  string
+	publish bool
+}
+
+func (o *offers) allow(k offerKey) bool {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	if o.seen == nil {
+		o.seen = map[offerKey]*rate.Limiter{}
+	}
+	if o.seen[k] == nil {
+		o.seen[k] = rate.NewLimiter(1, 20)
+	}
+	return o.seen[k].Allow()
+}
+
 func (s *Server) offer(w http.ResponseWriter, r *http.Request, publish bool) {
 	id := r.PathValue("id")
 	kind := ""
@@ -821,6 +858,10 @@ func (s *Server) offer(w http.ResponseWriter, r *http.Request, publish bool) {
 	}
 	if kind == "" || (publish && !s.opt.Cameras.Info(kind).Publishes) {
 		fail(w, http.StatusNotFound, "not_found")
+		return
+	}
+	if !s.offers.allow(offerKey{id, publish}) {
+		fail(w, http.StatusTooManyRequests, "too_many")
 		return
 	}
 	sdp, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 1<<18))

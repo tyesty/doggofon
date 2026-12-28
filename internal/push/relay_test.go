@@ -83,17 +83,21 @@ func TestRelay(t *testing.T) {
 
 func TestJoin(t *testing.T) {
 	var at, name, answer string
+	var got Proof
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		var in struct{ Name string }
+		var in struct {
+			Name string
+			Proof
+		}
 		_ = json.NewDecoder(r.Body).Decode(&in)
-		at, name = r.URL.Path+" "+r.Header.Get("Authorization"), in.Name
+		at, name, got = r.URL.Path+r.Header.Get("Authorization"), in.Name, in.Proof
 		fmt.Fprintf(w, `{"key":%q}`, answer)
 	}))
 	defer srv.Close()
-	r, relay, with := NewRelay(), strings.TrimPrefix(srv.URL, "http://"), "the-code-of-the-app"
+	r, relay, with := NewRelay(), strings.TrimPrefix(srv.URL, "http://"), Proof{Challenge: "c", Key: "k", Statement: "s"}
 	r.Name = func() string { return "Bello" }
 	answer = "dgf_" + strings.Repeat("a", 43) + "@" + relay
-	if key, err := r.Join(context.Background(), relay, with); err != nil || key != answer || at != "/join Bearer "+with || name != "Bello" {
+	if key, err := r.Join(context.Background(), relay, with); err != nil || key != answer || at != "/join" || got != with || name != "Bello" {
 		t.Fatal(key, err, at, name)
 	}
 	// A key for somewhere else is not taken.
@@ -102,9 +106,12 @@ func TestJoin(t *testing.T) {
 		t.Fatal(err)
 	}
 	at = ""
-	for _, bad := range [][2]string{{"a/b", with}, {"user@host", with}, {"", with}, {relay, "short"}, {relay, "with a space in it.."}} {
-		if _, err := r.Join(context.Background(), bad[0], bad[1]); !errors.Is(err, ErrAccess) || at != "" {
-			t.Errorf("%q was taken", bad)
+	for _, bad := range []struct {
+		at    string
+		proof Proof
+	}{{"a/b", with}, {"user@host", with}, {"", with}, {relay, Proof{}}, {relay, Proof{Challenge: "c", Key: "k"}}} {
+		if _, err := r.Join(context.Background(), bad.at, bad.proof); !errors.Is(err, ErrAccess) || at != "" {
+			t.Errorf("%v was taken", bad)
 		}
 	}
 }

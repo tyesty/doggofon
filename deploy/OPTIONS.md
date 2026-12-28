@@ -2,7 +2,7 @@
 
 Most people do not need this page. The [installation guide](INSTALL.md) is enough.
 
-Settings are in the file `.env` in your folder `doggofon`, one per line. After a change, run `bash doggofon.sh start`.
+Settings are in the file `.env` in your folder `doggofon`, one per line. Put passwords in single quotes, as in `NAME='pa$$word'`. After a change, run `bash doggofon.sh start`.
 
 ## Without open ports
 
@@ -15,7 +15,7 @@ In both cases, answer the third question of the script with no.
 
 ## With your own reverse proxy
 
-Answer the third question of the script with no. In your reverse proxy, such as Nginx Proxy Manager or Traefik, send the address to `http://` and the IP address of your computer with port `8470`. Port 8470 itself does not belong on the internet.
+Answer the third question of the script with no. In your reverse proxy, such as Nginx Proxy Manager or Traefik, send the address to `http://` and the IP address of your computer with port `8470`. Port 8470 itself does not belong on the internet, because it has no encryption. If the reverse proxy runs on the same computer, not in Docker, `DOGGOFON_BIND=127.0.0.1` closes it for all others.
 
 If another program uses port 8470, choose another one with `DOGGOFON_PORT=8480`.
 
@@ -90,7 +90,7 @@ Doggofon deletes videos without a label after 30 days. `DOGGOFON_KEEP_DAYS=14` m
 The script only writes two files and starts Docker Compose. You can do that yourself:
 
 1. Download [compose.yaml](compose.yaml) and [env.example](env.example) to a folder, and rename `env.example` to `.env`.
-2. Enter your values in `.env`.
+2. Enter your values in `.env`. Then `chmod 600 .env` keeps other users of the computer from reading it.
 3. Run `docker compose up -d`. The setup code is in `docker logs doggofon`.
 
 All other settings, such as signing in with a provider (OIDC), are in [Running Doggofon on a server](../docs/server.md).

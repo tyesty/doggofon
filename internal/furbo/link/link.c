@@ -1,6 +1,7 @@
 // furbo-link fetches picture and sound of one Furbo through ThroughTek's library, of which only
 // the binary exists. It therefore runs as a process of its own that can read nothing of Doggofon:
-// no files, no environment, no other process.
+// no files, no environment, and on newer kernels it cannot send signals to other processes either.
+// It can use the network, which it needs for the camera.
 //
 // stdin:  five lines: license key of the library, uid, account, access token, device token
 //         after that every 't' gives a treat; the end of stdin ends the link
@@ -89,8 +90,9 @@ static void allow(int rules, const char *path, uint64_t access) {
 static void sandbox(const char *library) {
   int abi = syscall(SYS_landlock_create_ruleset, NULL, 0, LANDLOCK_CREATE_RULESET_VERSION);
   if (abi < 1) fail("sandbox", errno);
-  struct landlock_ruleset_attr all = {.handled_access_fs = (1ULL << (abi >= 5 ? 16 : abi >= 3 ? 15 : abi == 2 ? 14 : 13)) - 1};
-  int rules = syscall(SYS_landlock_create_ruleset, &all, sizeof all.handled_access_fs, 0);
+  // As in linux/landlock.h, which may be older here than the kernel.
+  struct { uint64_t files, network, scoped; } all = {.files = (1ULL << (abi >= 5 ? 16 : abi >= 3 ? 15 : abi == 2 ? 14 : 13)) - 1, .scoped = 1 << 1 /* signals */};
+  int rules = syscall(SYS_landlock_create_ruleset, &all, abi >= 6 ? sizeof all : sizeof all.files, 0);
   if (rules < 0) fail("sandbox", errno);
   const uint64_t file = LANDLOCK_ACCESS_FS_READ_FILE, folder = file | LANDLOCK_ACCESS_FS_READ_DIR;
   allow(rules, "/usr/lib", folder);

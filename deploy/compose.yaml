@@ -2,7 +2,7 @@
 name: doggofon
 services:
   doggofon:
-    image: ghcr.io/tyesty/doggofon:latest
+    image: ${DOGGOFON_IMAGE:-ghcr.io/tyesty/doggofon:latest}
     container_name: doggofon
     restart: unless-stopped
     init: true
@@ -10,8 +10,10 @@ services:
     security_opt: ["no-new-privileges:true"]
     mem_limit: 1536m
     ports:
-      - "${DOGGOFON_PORT:-8470}:8470" # for the reverse proxy
-      - "8555:8555/tcp" # live video goes straight to the viewers
+      # for the reverse proxy; DOGGOFON_BIND=127.0.0.1 if that is on this computer
+      - "${DOGGOFON_BIND:-0.0.0.0}:${DOGGOFON_PORT:-8470}:8470"
+      # live video goes straight to the viewers; 8557 limits how many can connect
+      - "8555:8557/tcp"
       - "8555:8555/udp"
     env_file: .env
     environment:

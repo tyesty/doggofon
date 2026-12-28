@@ -197,6 +197,20 @@ func (n *Notifier) send(ctx context.Context, kind string, word func(store.Device
 	}
 }
 
+// tellAdmins sends something that concerns the server itself.
+func (n *Notifier) tellAdmins(ctx context.Context, word func(lang string) push.Message) {
+	devices, err := n.db.Devices("")
+	if err != nil {
+		slog.Error("devices", "err", err)
+		return
+	}
+	for _, d := range devices {
+		if d.Admin {
+			_ = n.deliver(ctx, d, word(d.Lang))
+		}
+	}
+}
+
 // deliver hands one message to Apple and forgets devices that no longer exist.
 func (n *Notifier) deliver(ctx context.Context, d store.Device, m push.Message) error {
 	m.Token, m.Sandbox = d.Token, d.Sandbox

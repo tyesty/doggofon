@@ -115,7 +115,7 @@ func TestSignInWorksAndEnds(t *testing.T) {
 
 func TestAssistantTokenOnlyOpensMCP(t *testing.T) {
 	s, db := hosted(t)
-	if err := db.AddToken("Assistant", hash("doggofon_test"), "Anna"); err != nil {
+	if err := db.AddToken("Assistant", hash("doggofon_test"), "Anna", "1"); err != nil {
 		t.Fatal(err)
 	}
 	call := func(method, path, token, body string) (int, string) {

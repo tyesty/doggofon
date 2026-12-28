@@ -492,7 +492,7 @@ func (s *Server) addToken(w http.ResponseWriter, r *http.Request) {
 	raw := make([]byte, 32)
 	_, _ = io.ReadFull(rand.Reader, raw)
 	token := "doggofon_" + base64.RawURLEncoding.EncodeToString(raw)
-	if err := s.db.AddToken(name, hash(token), u.Name); err != nil {
+	if err := s.db.AddToken(name, hash(token), u.Name, u.Subject); err != nil {
 		failErr(w, err)
 		return
 	}

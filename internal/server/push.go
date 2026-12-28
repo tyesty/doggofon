@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
@@ -42,6 +43,10 @@ func pushProblem(err error) string {
 		return "push_refused"
 	case errors.Is(err, push.ErrUnreachable):
 		return "push_unreachable"
+	case errors.Is(err, push.ErrBusy):
+		return "push_busy"
+	case errors.Is(err, push.ErrProof):
+		return "push_proof"
 	}
 	return "push_failed"
 }
@@ -70,6 +75,8 @@ func (s *Server) pushRoutes(mux *http.ServeMux) {
 	}
 	if s.relays() {
 		mux.HandleFunc("GET /api/servers", s.servers)
+		mux.HandleFunc("GET /api/servers/joining", s.joining)
+		mux.HandleFunc("PUT /api/servers/joining", s.joining)
 		mux.HandleFunc("PUT /api/servers/{id}", s.servers)
 		mux.HandleFunc("DELETE /api/servers/{id}", s.servers)
 	}
@@ -78,16 +85,20 @@ func (s *Server) pushRoutes(mux *http.ServeMux) {
 // pushMissing tells the app that this server still needs somebody who introduces it to the relay.
 func (s *Server) pushMissing() bool { return s.opt.Relay != nil && s.opt.Relay.Missing() }
 
-// joinPush introduces this server to the relay. The app knows where that is and brings the code.
+// joinPush introduces this server to the relay. The app knows where that is and brings Apple's word
+// that it is genuine.
 func (s *Server) joinPush(w http.ResponseWriter, r *http.Request) {
-	var in struct{ Relay, Code string }
+	var in struct {
+		Relay string
+		push.Proof
+	}
 	if !decode(w, r, &in) {
 		return
 	}
-	s.joining.Lock() // two devices of the same person may come at once
-	defer s.joining.Unlock()
+	s.introducing.Lock() // two devices of the same person may come at once
+	defer s.introducing.Unlock()
 	if s.opt.Relay.Missing() {
-		key, err := s.opt.Relay.Join(r.Context(), in.Relay, in.Code)
+		key, err := s.opt.Relay.Join(r.Context(), in.Relay, in.Proof)
 		if err != nil {
 			slog.Warn("push relay", "err", err)
 			fail(w, http.StatusBadGateway, pushProblem(err))
@@ -155,35 +166,117 @@ func (s *Server) servers(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		Blocked bool `json:"blocked"`
 	}
-	if r.Method == http.MethodPut && !decode(w, r, &in) {
+	if r.Method == http.MethodPut {
+		if decode(w, r, &in) {
+			s.passOn(w, r, path, in)
+		}
 		return
 	}
-	body, _ := json.Marshal(in)
-	req, err := http.NewRequestWithContext(r.Context(), r.Method, s.opt.RelayURL+path, bytes.NewReader(body))
+	s.passOn(w, r, path, nil)
+}
+
+// joining tells whether the relay lets new servers in, and changes it.
+func (s *Server) joining(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Open *bool `json:"open"`
+	}
+	if r.Method == http.MethodPut {
+		if !decode(w, r, &in) {
+			return
+		}
+		if in.Open == nil {
+			fail(w, http.StatusBadRequest, "bad_request")
+			return
+		}
+		s.passOn(w, r, "/joining", in)
+		return
+	}
+	s.passOn(w, r, "/joining", nil)
+}
+
+func (s *Server) passOn(w http.ResponseWriter, r *http.Request, path string, body any) {
+	raw, err := s.askRelay(r.Context(), r.Method, path, body)
+	switch {
+	case err != nil:
+		slog.Error("push relay", "err", err)
+		fail(w, http.StatusBadGateway, "relay_unreachable")
+	case raw == nil:
+		w.WriteHeader(http.StatusNoContent)
+	default:
+		reply(w, raw)
+	}
+}
+
+// askRelay talks to the relay that is managed here; an empty answer is nil.
+func (s *Server) askRelay(ctx context.Context, method, path string, body any) (json.RawMessage, error) {
+	var in io.Reader = http.NoBody
+	if body != nil {
+		raw, err := json.Marshal(body)
+		if err != nil {
+			return nil, err
+		}
+		in = bytes.NewReader(raw)
+	}
+	req, err := http.NewRequestWithContext(ctx, method, s.opt.RelayURL+path, in)
 	if err != nil {
-		failErr(w, err)
-		return
-	}
-	if r.Method != http.MethodPut {
-		req.Body, req.ContentLength = http.NoBody, 0
+		return nil, err
 	}
 	req.Header.Set("Authorization", "Bearer "+s.opt.RelaySecret)
 	req.Header.Set("User-Agent", "Doggofon")
 	resp, err := relayClient.Do(req)
 	if err != nil {
-		slog.Error("push relay", "err", err)
-		fail(w, http.StatusBadGateway, "relay_unreachable")
-		return
+		return nil, err
 	}
 	defer resp.Body.Close()
-	raw, err := io.ReadAll(io.LimitReader(resp.Body, 256<<10))
-	switch {
-	case resp.StatusCode == http.StatusNoContent:
-		w.WriteHeader(http.StatusNoContent)
-	case resp.StatusCode == http.StatusOK && err == nil && json.Valid(raw):
-		reply(w, json.RawMessage(raw))
-	default:
-		slog.Error("push relay", "status", resp.StatusCode)
-		fail(w, http.StatusBadGateway, "relay_unreachable")
+	if resp.StatusCode == http.StatusNoContent {
+		return nil, nil
 	}
+	raw, err := io.ReadAll(io.LimitReader(resp.Body, 256<<10))
+	if err != nil {
+		return nil, err
+	}
+	if resp.StatusCode != http.StatusOK || !json.Valid(raw) {
+		return nil, fmt.Errorf("status %d", resp.StatusCode)
+	}
+	return raw, nil
+}
+
+// GuardRelay tells the admins, once a day at most, when unusually many servers join the relay
+// that is managed here. They can then shut its door.
+func (s *Server) GuardRelay(ctx context.Context) {
+	if !s.relays() {
+		return
+	}
+	var told time.Time
+	for tick := time.NewTicker(15 * time.Minute); ; {
+		if time.Since(told) > 24*time.Hour && s.checkJoining(ctx) {
+			told = time.Now()
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-tick.C:
+		}
+	}
+}
+
+func (s *Server) checkJoining(ctx context.Context) bool {
+	raw, err := s.askRelay(ctx, http.MethodGet, "/joining", nil)
+	if err != nil {
+		slog.Warn("push relay", "err", err)
+		return false
+	}
+	var now struct {
+		Unusual bool
+		Today   int
+	}
+	if json.Unmarshal(raw, &now) != nil || !now.Unusual {
+		return false
+	}
+	slog.Warn("many new servers at the push relay", "today", now.Today)
+	s.opt.Notifier.tellAdmins(ctx, func(lang string) push.Message {
+		alert := map[string]any{"title": text.Get(lang, "push.joins"), "body": text.Get(lang, "push.joinsText", now.Today)}
+		return push.Message{Kind: "alert", Collapse: "joins", Payload: map[string]any{"aps": map[string]any{"alert": alert, "sound": "default"}}}
+	})
+	return true
 }

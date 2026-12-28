@@ -1,7 +1,6 @@
 // Local.xcconfig is not in the repository. It holds
 //   DEVELOPMENT_TEAM = <your team id>
-//   DOGGOFON_RELAY = <host of the push relay>, DOGGOFON_RELAY_CODE = <its JOIN_CODE>
+//   DOGGOFON_RELAY = <host of the push relay>
 // Without a relay, a server needs the publisher's key to send notifications.
 DOGGOFON_RELAY =
-DOGGOFON_RELAY_CODE =
 #include? "../Local.xcconfig"

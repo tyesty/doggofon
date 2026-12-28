@@ -27,8 +27,6 @@
 	<false/>
 	<key>DoggofonRelay</key>
 	<string>$(DOGGOFON_RELAY)</string>
-	<key>DoggofonRelayCode</key>
-	<string>$(DOGGOFON_RELAY_CODE)</string>
 	<key>DoggofonUpdates</key>
 	<string>itms-beta://</string>
 	<key>NSAppTransportSecurity</key>

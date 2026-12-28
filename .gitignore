@@ -1,6 +1,11 @@
 /.tools
 /bin
 /data
+.env
+.env.*
+/deploy/backups/
+/deploy/.compose.original
+*.p8
 /testdata
 /models/*.onnx
 /internal/webui/dist/*

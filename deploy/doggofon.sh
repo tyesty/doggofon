@@ -21,6 +21,10 @@ ask() { # question, preset; the answer is in $answer
 }
 yes() { ask "$1 (yes/no)" "${2:-no}"; case $answer in y|Y|yes|Yes|YES|j|J|ja|Ja) return 0 ;; esac; return 1; }
 setting() { [ -f .env ] || return 0; sed -n "s/^$1=//p" .env | tail -1; }
+# Changes one line of the settings; without a value the line goes away.
+put() { # name, value
+  (umask 077; { grep -v "^$1=" .env || true; [ -z "${2:-}" ] || printf '%s=%s\n' "$1" "$2"; } > .env.new && mv .env.new .env)
+}
 
 need_docker() {
   command -v docker >/dev/null || stop "Docker is missing. Install it first, then start this again: https://docs.docker.com/engine/install/ (on a Mac: OrbStack or Docker Desktop)"
@@ -31,6 +35,8 @@ need_docker() {
     *) stop "Docker is installed but not running. Start it (on a Mac: open OrbStack or Docker Desktop), then start this again." ;;
   esac
 }
+start_it() { docker compose up -d --remove-orphans >/dev/null || stop "Docker could not start Doggofon. The reason is above. Your data is still there."; }
+only_here() { [ -f .env ] || ! docker inspect doggofon >/dev/null 2>&1 || stop "There already is a Doggofon on this computer, in another folder. Use the script there."; }
 need_setup() { [ -f .env ] && [ -f compose.yaml ] || stop "Doggofon is not set up in this folder yet. Start: bash doggofon.sh"; }
 
 own_ip() {
@@ -54,7 +60,7 @@ healthy() {
 # The setup code, as long as nobody has an account.
 code() {
   [[ $(docker exec doggofon curl -s http://127.0.0.1:8470/auth/methods 2>/dev/null) == *'"setup":true'* ]] || return 0
-  docker logs doggofon 2>&1 | sed -n 's/.*setup code: \([0-9]* [0-9]*\).*/\1/p' | tail -1
+  docker logs doggofon 2>&1 | sed -n 's/.*setup code: \([0-9 ]*[0-9]\).*/\1/p' | tail -1
 }
 recording() { docker exec doggofon doggofon busy >/dev/null 2>&1; }
 not_while_recording() {
@@ -72,9 +78,9 @@ setup() {
   if [ -f .env ]; then
     echo "  Doggofon is already set up here, for $(setting DOGGOFON_URL)."
     yes "Enter the settings again? Accounts and recordings stay." || { echo; usage; return; }
-  elif docker inspect doggofon >/dev/null 2>&1; then
-    stop "There already is a Doggofon on this computer, in another folder. Use the script there."
+    not_while_recording
   fi
+  only_here
 
   title "1. The address"
   echo "  Under which internet address will you open Doggofon? For example: doggofon.example.com"
@@ -98,6 +104,7 @@ setup() {
   echo "  or a tunnel, such as Nginx Proxy Manager, Traefik or Cloudflare Tunnel."
   local preset=yes; [ -f .env ] && [ -z "$(setting COMPOSE_PROFILES)" ] && preset=no
   if yes "  Shall Doggofon take care of HTTPS?" "$preset"; then https=https; fi
+  [ -z "$https" ] || [[ $address != *:* ]] || stop "With HTTPS from Doggofon, the address must not end in a port. Start again and enter ${address%%:*}."
 
   local running=0; docker inspect doggofon >/dev/null 2>&1 && running=1
   if [ $running = 0 ]; then
@@ -109,15 +116,19 @@ setup() {
     done
   fi
 
-  [ -f compose.yaml ] || curl -fsSL "$source/compose.yaml" -o compose.yaml || { rm -f compose.yaml; stop "The file compose.yaml could not be downloaded. Is this computer online?"; }
+  refresh
+  [ -f compose.yaml ] || stop "The file compose.yaml could not be downloaded. Is this computer online?"
   # Whatever else was entered by hand stays.
-  local rest=''; [ ! -f .env ] || rest=$(grep -vE '^(DOGGOFON_URL|DOGGOFON_IP|COMPOSE_PROFILES)=' .env || true)
-  (umask 077; { printf 'DOGGOFON_URL=https://%s\nDOGGOFON_IP=%s\nCOMPOSE_PROFILES=%s\n' "$address" "$ip" "$https"; [ -z "$rest" ] || printf '%s\n' "$rest"; } > .env.new && mv .env.new .env)
+  local rest=''; [ ! -f .env ] || rest=$(grep -vE '^(DOGGOFON_URL|DOGGOFON_IP|COMPOSE_PROFILES|DOGGOFON_BIND)=' .env || true)
+  # Without HTTPS, only a reverse proxy may reach Doggofon. If Doggofon has its own, nobody else has to.
+  local bind=0.0.0.0; [ -z "$https" ] || bind=127.0.0.1
+  (umask 077; { printf 'DOGGOFON_URL=https://%s\nDOGGOFON_IP=%s\nCOMPOSE_PROFILES=%s\nDOGGOFON_BIND=%s\n' "$address" "$ip" "$https" "$bind"; [ -z "$rest" ] || printf '%s\n' "$rest"; } > .env.new && mv .env.new .env)
 
   title "4. Start"
-  echo "  The first time, this downloads a few hundred megabytes. That can take some minutes."
-  COMPOSE_PROGRESS=auto docker compose pull || stop "The download did not work. The reason is above. Then start this again."
-  docker compose up -d --remove-orphans || stop "Docker could not start Doggofon. The reason is above."
+  # A new version only comes with "update", which makes a safety copy first.
+  if [ $running = 0 ]; then echo "  This downloads a few hundred megabytes. That can take some minutes."; fi
+  COMPOSE_PROGRESS=auto docker compose pull --policy missing || stop "The download did not work. The reason is above. Then start this again."
+  start_it
   [ -n "$https" ] || docker rm -f doggofon-https >/dev/null 2>&1 || true
   healthy || exit 1
 
@@ -185,8 +196,9 @@ check() {
   else
     bad "This computer now has the IP address $now, but the settings still say $ip."
     if yes "        Correct that now?" yes; then
-      sed "s/^DOGGOFON_IP=.*/DOGGOFON_IP=$now/" .env > .env.new && chmod 600 .env.new && mv .env.new .env
-      docker compose up -d >/dev/null 2>&1; healthy || return 1
+      not_while_recording
+      put DOGGOFON_IP "$now"
+      start_it; healthy || return 1
       echo "        In your router, the ports also have to lead to $now. Tell it to always give this computer the same address."
     fi
   fi
@@ -205,32 +217,63 @@ complete() { local list; list=$(tar tzf "$1/data.tgz" 2>/dev/null) && [[ $list =
 # Writes everything to a folder: the data, and the settings next to it.
 save() { # folder, further options for tar
   local to=$1; shift
-  (umask 077; mkdir -p "$to"; cp .env compose.yaml "$to/"
-   docker compose run --rm --no-deps -T --entrypoint tar doggofon cz "$@" -C /data . > "$to/data.tgz")
-  complete "$to"
+  (umask 077; mkdir -p backups && mkdir "$to" && cp .env compose.yaml "$to/" &&
+    docker compose run --rm --no-deps -T --entrypoint tar doggofon cz "$@" -C /data . > "$to/data.tgz") && complete "$to"
+}
+
+# Gets the newest compose.yaml and script. Files that somebody changed stay as they are.
+refresh() {
+  local new; new=$(mktemp -d)
+  if curl -fsSL -m 30 "$source/compose.yaml" -o "$new/compose.yaml" 2>/dev/null && grep -q '^services:' "$new/compose.yaml"; then
+    if [ ! -f compose.yaml ] || cmp -s compose.yaml .compose.original; then
+      cp "$new/compose.yaml" compose.yaml; cp "$new/compose.yaml" .compose.original
+    elif ! cmp -s compose.yaml "$new/compose.yaml" && ! cmp -s compose.yaml.new "$new/compose.yaml"; then
+      cp "$new/compose.yaml" compose.yaml.new
+      hint "There is a new compose.yaml, but yours was changed by hand. The new one is in compose.yaml.new."
+    fi
+  fi
+  # Replacing the file as a whole does not disturb the script that is running.
+  if curl -fsSL -m 30 "$source/doggofon.sh" -o "$new/doggofon.sh" 2>/dev/null && [ "$(tail -1 "$new/doggofon.sh")" = "$(tail -1 doggofon.sh)" ] && bash -n "$new/doggofon.sh" 2>/dev/null && ! cmp -s doggofon.sh "$new/doggofon.sh"; then
+    cp "$new/doggofon.sh" .doggofon.new && mv .doggofon.new doggofon.sh
+  fi
+  rm -rf "$new"
 }
 
 update() {
   need_docker; need_setup; not_while_recording
   title "Update"
+  refresh
+  put DOGGOFON_IMAGE # whoever went back to an older version now wants a new one
   docker compose pull --quiet || stop "The new version could not be downloaded. Doggofon runs on as before."
-  if [ "$(docker inspect doggofon --format '{{.Image}}' 2>/dev/null)" = "$(docker image inspect "$(docker inspect doggofon --format '{{.Config.Image}}')" --format '{{.Id}}')" ]; then
+  local old new stamp to; old=$(docker inspect doggofon --format '{{.Image}}' 2>/dev/null || true)
+  new=$(docker image inspect "$(docker compose config --images doggofon | head -1)" --format '{{.Id}}')
+  if [ "$old" = "$new" ]; then
+    start_it # the part for HTTPS may be new
     good "You already have the newest version"; return
   fi
-  trap 'docker compose up -d >/dev/null 2>&1' EXIT
+  stamp=$(date +%Y-%m-%d-%H%M%S); to=backups/before-update-$stamp
+  # "start" brings back the version from before, "up" would take the new one.
+  trap 'docker compose start >/dev/null 2>&1' EXIT
   docker compose stop doggofon >/dev/null 2>&1
-  rm -rf backups/before-update
-  save backups/before-update --exclude=./clips || stop "The safety copy did not work. The update was not made."
+  save "$to" --exclude=./clips || { rm -rf "$to"; stop "The safety copy did not work. Is the disk full? The update was not made."; }
+  if [ -n "$old" ] && docker tag "$old" "doggofon:before-$stamp"; then echo "doggofon:before-$stamp" > "$to/image"; fi
   trap - EXIT
-  docker compose up -d >/dev/null 2>&1
-  healthy || stop "To get the data from before the update back: bash doggofon.sh restore backups/before-update"
-  good "Accounts and history from before are kept in backups/before-update"
+  start_it
+  healthy || stop "To go back to the version and the data from before: bash doggofon.sh restore $to"
+  good "Accounts and history from before are kept in $to"
+  # The last three are enough.
+  local folder
+  for folder in $(ls -d backups/before-update-*/ | sort -r | tail -n +4); do
+    [ ! -f "$folder/image" ] || docker rmi "$(cat "$folder/image")" >/dev/null 2>&1 || true
+    rm -rf "$folder"
+  done
 }
 
 backup() {
   need_docker; need_setup; not_while_recording
   title "Backup"
-  local to; to=backups/$(date +%Y-%m-%d-%H%M)
+  local to; to=backups/$(date +%Y-%m-%d-%H%M%S)
+  [ ! -e "$to" ] || stop "There already is a backup from this second. Start this again."
   trap 'docker compose start >/dev/null 2>&1' EXIT
   docker compose stop doggofon >/dev/null 2>&1
   save "$to" || { rm -rf "$to"; stop "The backup did not work. Is the disk full?"; }
@@ -241,25 +284,39 @@ backup() {
   echo "        Copy this folder to another device. It contains the passwords of your cameras."
 }
 
+# Runs in the container: puts aside what a backup replaces, and gets it back if that fails.
+aside='cd /data && if [ -e .before/doggofon.db ]; then rm -f doggofon.db* && mv .before/* .; fi; rm -rf .before'
+unpack="$aside"' && mkdir .before && for f in doggofon.db* access.key; do [ ! -e "$f" ] || mv "$f" .before/; done && tar xz && rm -rf .before'
+in_data() { docker compose run --rm --no-deps -T --entrypoint sh doggofon -c "$1"; }
+
 restore() {
   need_docker
   local from=${1:-}
   if [ -z "$from" ]; then
-    echo "Which backup? For example: bash doggofon.sh restore backups/2026-12-29-2100"
+    echo "Which backup? For example: bash doggofon.sh restore backups/2026-12-29-210000"
     ls -d backups/*/ 2>/dev/null | sed 's/^/  /' || true; exit 1
   fi
   complete "$from" || stop "There is no complete backup in $from."
+  only_here
+  not_while_recording
   title "Restore"
   echo "  This replaces accounts, cameras and history with those from the backup."
+  echo "  Only use backups that you made yourself."
   yes "Continue?" || stop "Stopped. Nothing was changed."
   if [ ! -f .env ]; then # another computer
     (umask 077; cp "$from/.env" .env; cp "$from/compose.yaml" compose.yaml)
+    put DOGGOFON_IMAGE
     local now; now=$(own_ip)
-    if [ -n "$now" ]; then sed "s/^DOGGOFON_IP=.*/DOGGOFON_IP=$now/" .env > .env.new && chmod 600 .env.new && mv .env.new .env; fi
+    [ -z "$now" ] || put DOGGOFON_IP "$now"
+  elif [ -f "$from/image" ] && docker image inspect "$(cat "$from/image")" >/dev/null 2>&1; then
+    put DOGGOFON_IMAGE "$(cat "$from/image")"
+    hint "This also brings back the version from before that update. 'bash doggofon.sh update' gets the newest one again."
   fi
+  trap 'in_data "$aside" >/dev/null 2>&1; docker compose up -d >/dev/null 2>&1' EXIT
   docker compose stop doggofon >/dev/null 2>&1 || true
-  docker compose run --rm --no-deps -T --entrypoint sh doggofon -c 'rm -f /data/doggofon.db* && tar xz -C /data' < "$from/data.tgz" || stop "Restoring did not work. The reason is above."
-  docker compose up -d --quiet-pull >/dev/null 2>&1
+  in_data "$unpack" < "$from/data.tgz" || stop "Restoring did not work. The reason is above. Everything is as it was before."
+  trap - EXIT
+  start_it
   healthy
   good "Restored from $from"
 }
@@ -285,7 +342,7 @@ case ${1:-setup} in
   backup) backup ;;
   restore) restore "${2:-}" ;;
   access) need_docker; need_setup; shift; docker exec doggofon doggofon access "$@" ;;
-  start) need_docker; need_setup; docker compose up -d >/dev/null 2>&1; healthy ;;
+  start) need_docker; need_setup; not_while_recording; start_it; healthy ;;
   stop) need_docker; need_setup; not_while_recording; docker compose stop ;;
   logs) need_docker; need_setup; docker compose logs --tail 100 -f doggofon ;;
   help|-h|--help) usage ;;

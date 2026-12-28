@@ -87,6 +87,16 @@ func (h *Hub) Speaker(id string) (<-chan int64, func(), error) {
 	}, nil
 }
 
+// Called is the recording that a camera was last asked to play, 0 for none.
+func (h *Hub) Called(id string) int64 {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if c := h.cameras[id]; c != nil {
+		return c.called
+	}
+	return 0
+}
+
 // Play plays a recording on one camera, or on all of them for "".
 func (h *Hub) Play(camera string, voice int64) error {
 	list, err := h.db.Voices()
@@ -120,7 +130,7 @@ func (h *Hub) play(camera string, v store.Voice, now time.Time) error {
 		if !sent {
 			continue
 		}
-		played = true
+		played, c.called = true, v.ID
 		if h.session != nil {
 			if _, err := h.db.AddEvent(store.Event{SessionID: h.session.ID, CameraID: id, Kind: KindVoice, Start: now, End: now.Add(v.Length)}); err != nil {
 				slog.Error("event", "err", err)

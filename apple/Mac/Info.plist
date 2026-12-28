@@ -25,10 +25,6 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
-	<key>DoggofonRelay</key>
-	<string>$(DOGGOFON_RELAY)</string>
-	<key>DoggofonRelayCode</key>
-	<string>$(DOGGOFON_RELAY_CODE)</string>
 	<key>DoggofonUpdates</key>
 	<string>itms-beta://</string>
 	<key>LSApplicationCategoryType</key>

@@ -67,6 +67,8 @@
     "own_account": "Das eigene Konto kann nur ein anderer Admin ändern.",
     "push_refused": "Dieses Doggofon darf keine Mitteilungen mehr schicken. Frag die Person, die dir die App gegeben hat.",
     "push_unreachable": "Die Vermittlung antwortet gerade nicht. Versuch es später noch einmal.",
+    "push_busy": "Gerade werden keine neuen Doggofons angemeldet. Öffne die App morgen noch einmal.",
+    "push_proof": "Apple konnte die App nicht bestätigen. Installiere die neueste Version aus TestFlight oder dem App Store und öffne sie erneut.",
     "push_off": "Mitteilungen sind noch nicht eingerichtet.",
     "push_failed": "Apple hat die Mitteilung nicht angenommen. Näheres steht im Protokoll des Servers.",
     "push_no_device": "Kein iPhone ist mit deinem Konto angemeldet, das Mitteilungen erlaubt. Öffne dort Doggofon und melde dich an.",
@@ -506,7 +508,7 @@
     "account": "Willkommen! Zuerst dein Konto",
     "code": "Einrichtungscode",
     "codeHelp": "Doggofon schreibt ihn beim Start in sein Protokoll. Du findest ihn mit „docker logs“ und dem Namen des Containers. So kann nur jemand mit Zugriff auf den Server das erste Konto anlegen.",
-    "codePlaceholder": "z. B. 4829 1307",
+    "codePlaceholder": "z. B. 4829 1307 5526",
     "name": "Dein Name",
     "dog": "Wie heißt dein Hund?",
     "next": "Weiter",
@@ -556,6 +558,10 @@
     "offText": "Melde dich in der App auf dem iPhone an."
   },
   "servers": {
+    "joining": "Neue Server zulassen",
+    "joiningHelp": "Aus: Es kommen keine neuen dazu, die in der Liste behalten ihre Mitteilungen. Für den Fall, dass sich plötzlich viele Fremde anmelden.",
+    "today_one": "{{count}} neuer Server in 24 Stunden",
+    "today_other": "{{count}} neue Server in 24 Stunden",
     "title": "Server",
     "removeTitle": "„{{name}}“ entfernen?",
     "help": "Alle Doggofon-Server, die über die App Mitteilungen schicken. Sie melden sich von selbst an, sobald sich dort ein Admin in der App anmeldet.",

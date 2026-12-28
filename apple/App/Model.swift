@@ -40,10 +40,10 @@ final class Model {
         guard let api, listener == nil else { return }
         #if os(iOS)
         LiveSession.shared.start()
+        Task { try? await api.introduceToRelay() }
         #endif
         // Whoever signs in again finds the address already entered.
         UserDefaults.standard.set(api.credentials.server.absoluteString, forKey: "server")
-        Task { try? await api.introduceToRelay() }
         listener = Task {
             while !Task.isCancelled {
                 do {

@@ -19,7 +19,7 @@ var changes = []string{
 	"GET /api/tokens", "POST /api/tokens", "DELETE /api/tokens/{id}",
 	"GET /api/people", "POST /api/people", "PUT /api/people/{id}", "POST /api/people/{id}/link", "DELETE /api/people/{id}",
 	"GET /api/push", "POST /api/push/join", "POST /api/push/test",
-	"GET /api/servers", "PUT /api/servers/{id}", "DELETE /api/servers/{id}",
+	"GET /api/servers", "GET /api/servers/joining", "PUT /api/servers/joining", "PUT /api/servers/{id}", "DELETE /api/servers/{id}",
 }
 
 // adminsOnly refuses changes by everybody else.
