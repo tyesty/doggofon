@@ -1,6 +1,6 @@
 # Running Doggofon on a server
 
-All settings beyond the two in the [installation guide](../deploy/INSTALL.md).
+How sign-in, live video and notifications work. [Doggofon with Docker Compose](../deploy/COMPOSE.md#all-settings) lists all settings.
 
 ## Access
 

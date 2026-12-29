@@ -26,6 +26,7 @@ A script asks three questions and does the rest, HTTPS included. No cloud accoun
 
 ## More
 
+- [With Docker Compose](deploy/COMPOSE.md): a quick run for a first look, and all settings
 - [Running it on a server](docs/server.md): sign-in, all settings, notifications and the relay
 - [How it works](docs/technical.md): detection, cameras, apps, building the image, tests
 - [More options](deploy/OPTIONS.md): without open ports, own reverse proxy, own folders

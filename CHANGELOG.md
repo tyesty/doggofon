@@ -2,6 +2,10 @@
 
 What is new in each version, and what to watch out for when updating. The release takes its text from here.
 
+## Unreleased
+
+- A guide for Docker Compose, with a quick run and all settings
+
 ## 0.20.0
 
 The first public version.

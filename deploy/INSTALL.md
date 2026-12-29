@@ -4,6 +4,8 @@ Doggofon watches your dog while he is home alone. It runs on a computer of yours
 
 A setup script does most of the work. It asks three questions, and explains what is wrong if something does not fit. You need about half an hour.
 
+**You know Docker?** [Doggofon with Docker Compose](COMPOSE.md) has a quick run for a first look, the files to write yourself, and all settings.
+
 ## What you need
 
 | | |
@@ -129,4 +131,6 @@ Doggofon deletes videos by itself after 30 days, except those you labelled.
 - A public server from Cloudflare tells your Doggofon its own address on the internet. It sees nothing else, and [you can change or switch it off](OPTIONS.md#stun).
 - Furbo cameras are not included, because the library and keys of the manufacturer may not be passed on.
 
-[More options](OPTIONS.md): without open ports, with your own reverse proxy, own folders, without the script.
+[More options](OPTIONS.md): without open ports, with your own reverse proxy, own folders.
+
+[Doggofon with Docker Compose](COMPOSE.md): without the script, and all settings.
