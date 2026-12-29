@@ -281,6 +281,7 @@ struct Access: Decodable, Equatable {
     let admin: Bool
     let people: Bool?
     let provider: String?
+    let dog: String?
     var hasPeople: Bool { people == true || provider?.isEmpty == false }
 }
 
@@ -498,6 +499,8 @@ struct API: Sendable {
     /// What this person may do here, and how people sign in.
     func access() async throws -> Access { try await get("api/setup") }
 
+    func setDog(_ name: String) async throws { try await send(request("api/settings", "PUT", body: JSONEncoder().encode(["dog": name]))) }
+
     func people() async throws -> [Person] { try await get("api/people") }
     private struct Invitation: Decodable { let link: URL }
     private func link(_ r: URLRequest) async throws -> URL { try JSONDecoder.doggofon.decode(Invitation.self, from: await send(r)).link }
@@ -524,18 +527,19 @@ struct API: Sendable {
         struct Question: Decodable { let challenge: String }
         var ask = URLRequest(url: start)
         ask.httpMethod = "POST"
-        let (raw, _) = try await URLSession.shared.data(for: ask)
-        let challenge = try JSONDecoder().decode(Question.self, from: raw).challenge
+        guard let (raw, _) = try? await URLSession.shared.data(for: ask), let challenge = try? JSONDecoder().decode(Question.self, from: raw).challenge
+        else { throw DoggofonError(code: "push_unreachable") }
         // Apple wants the same key again if its service was away.
         let kept = "attestKey"
-        let key = if let old = UserDefaults.standard.string(forKey: kept) { old } else { try await service.generateKey() }
-        UserDefaults.standard.set(key, forKey: kept)
-        let statement: Data
+        let key: String, statement: Data
         do {
+            key = if let old = UserDefaults.standard.string(forKey: kept) { old } else { try await service.generateKey() }
+            UserDefaults.standard.set(key, forKey: kept)
             statement = try await service.attestKey(key, clientDataHash: Data(SHA256.hash(data: Data(challenge.utf8))))
         } catch {
-            if (error as? DCError)?.code != .serverUnavailable { UserDefaults.standard.removeObject(forKey: kept) }
-            throw error
+            if (error as? DCError)?.code == .serverUnavailable { throw DoggofonError(code: "push_unreachable") }
+            UserDefaults.standard.removeObject(forKey: kept)
+            throw DoggofonError(code: "push_proof")
         }
         UserDefaults.standard.removeObject(forKey: kept)
         let proof = ["relay": relay, "challenge": challenge, "key": key, "statement": statement.base64EncodedString()]

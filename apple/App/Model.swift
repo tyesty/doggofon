@@ -13,6 +13,8 @@ final class Model {
     var tab = Tab.home
     var history: [Int64] = []
     var pushOff = false
+    /// Why the server could not be introduced to the relay; without that there are no notifications.
+    private(set) var relayProblem: String?
 
     enum Tab { case home, history, progress }
 
@@ -40,7 +42,7 @@ final class Model {
         guard let api, listener == nil else { return }
         #if os(iOS)
         LiveSession.shared.start()
-        Task { try? await api.introduceToRelay() }
+        Task { await introduce() }
         #endif
         // Whoever signs in again finds the address already entered.
         UserDefaults.standard.set(api.credentials.server.absoluteString, forKey: "server")
@@ -95,11 +97,21 @@ final class Model {
         #endif
         Keychain.clear()
         credentials = nil
+        #if os(iOS)
+        relayProblem = nil
+        #endif
         history = []
         tab = .home
     }
 
     #if os(iOS)
+    func introduce() async {
+        do {
+            try await api?.introduceToRelay()
+            relayProblem = nil
+        } catch let e as DoggofonError where e.code.hasPrefix("push_") { relayProblem = e.localizedDescription } catch {}
+    }
+
     func askForPush() async {
         let ok = (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])) ?? false
         pushOff = !ok

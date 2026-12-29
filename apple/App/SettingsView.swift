@@ -9,6 +9,8 @@ struct SettingsView: View {
     /// Kept, so that the page looks right at once and without a connection.
     @AppStorage("admin") private var admin = true
     @State private var access: Access?
+    @State private var naming = false
+    @State private var dog = ""
 
     var body: some View {
         List {
@@ -19,6 +21,9 @@ struct SettingsView: View {
                 NavigationLink { CamerasView() } label: { row("video", "settings.cameras", "settings.camerasText") }
                 NavigationLink { CameraModeView() } label: { row("iphone", "film.title", "settings.filmText") }
                 if admin {
+                    if let now = access?.dog {
+                        Button { dog = now; naming = true } label: { row("pawprint", "settings.dog", text: now) }.buttonStyle(.plain)
+                    }
                     NavigationLink { ReactionsView() } label: { row("bell", "nav.reactions", "settings.reactionsText") }
                     NavigationLink { CalmView() } label: { row("moon", "states.title", "settings.calmText") }
                     if let access, access.hasPeople {
@@ -39,18 +44,35 @@ struct SettingsView: View {
         }
         .scrollContentBackground(.hidden).background(Color.paper)
         .page(L("settings.title"))
-        .task { if let now = try? await model.api?.access() { admin = now.admin; access = now } }
+        .task { await load() }
+        .alert(L("settings.dog"), isPresented: $naming) {
+            TextField(L("settings.dog"), text: $dog)
+            Button(L("save"), action: rename)
+            Button(L("cancel"), role: .cancel) {}
+        } message: { Text(L("settings.dogText")) }
         .alert(L("signin.outTitle"), isPresented: $leaving) {
             Button(L("signin.out"), role: .destructive) { Task { do { try await model.signOut() } catch { problem = error.localizedDescription } } }
             Button(L("cancel"), role: .cancel) {}
         } message: { Text(L("signin.outText")) }
     }
 
-    private func row(_ icon: String, _ title: String, _ text: String) -> some View {
+    private func load() async {
+        if let now = try? await model.api?.access() { admin = now.admin; access = now }
+    }
+
+    private func rename() {
+        Task {
+            do { try await model.api?.setDog(dog.trimmingCharacters(in: .whitespacesAndNewlines)); problem = nil } catch { problem = error.localizedDescription }
+            await load()
+        }
+    }
+
+    private func row(_ icon: String, _ title: String, _ text: String) -> some View { row(icon, title, text: L(text)) }
+    private func row(_ icon: String, _ title: String, text: String) -> some View {
         Label {
-            VStack(alignment: .leading, spacing: 2) { Text(L(title)).font(.body.weight(.semibold)); Text(L(text)).font(.footnote).foregroundStyle(Color.quiet) }
+            VStack(alignment: .leading, spacing: 2) { Text(L(title)).font(.body.weight(.semibold)); Text(text).font(.footnote).foregroundStyle(Color.quiet) }
         } icon: { Image(systemName: icon).foregroundStyle(Color.quiet) }
-        .padding(.vertical, 4)
+        .padding(.vertical, 4).frame(maxWidth: .infinity, alignment: .leading).contentShape(.rect)
     }
 }
 

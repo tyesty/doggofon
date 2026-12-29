@@ -647,6 +647,23 @@
         }
       }
     },
+    "error.dog_required": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bitte gib einen Namen mit höchstens 30 Zeichen ein."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Please enter a name of at most 30 characters."
+          }
+        }
+      }
+    },
     "error.internal": {
       "extractionState": "manual",
       "localizations": {
@@ -915,6 +932,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "Please enter a name with up to 30 characters."
+          }
+        }
+      }
+    },
+    "error.push_busy": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gerade werden keine neuen Doggofons angemeldet. Öffne die App morgen noch einmal."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No new Doggofons are being registered right now. Open the app again tomorrow."
+          }
+        }
+      }
+    },
+    "error.push_proof": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple konnte die App nicht bestätigen. Installiere die neueste Version aus TestFlight oder dem App Store und öffne sie erneut."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple could not confirm the app. Install the latest version from TestFlight or the App Store and open it again."
+          }
+        }
+      }
+    },
+    "error.push_unreachable": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Vermittlung antwortet gerade nicht. Tippe hier, um es noch einmal zu versuchen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The relay does not answer right now. Tap here to try again."
           }
         }
       }
@@ -3078,6 +3146,23 @@
         }
       }
     },
+    "push.relay": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mitteilungen sind noch nicht eingerichtet. %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notifications are not set up yet. %@"
+          }
+        }
+      }
+    },
     "reactions.clip.after": {
       "extractionState": "manual",
       "localizations": {
@@ -4128,6 +4213,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "The live picture then starts by itself on the home page, without “Watch live”. While {dog} is alone it always does. Away from home this uses more data. Only for this device."
+          }
+        }
+      }
+    },
+    "settings.dog": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name des Hundes"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dog's name"
+          }
+        }
+      }
+    },
+    "settings.dogText": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steht überall in Doggofon, auch in Mitteilungen und auf dem Sperrbildschirm."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Used everywhere in Doggofon, also in notifications and on the Lock Screen."
           }
         }
       }

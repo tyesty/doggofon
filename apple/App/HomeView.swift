@@ -14,6 +14,9 @@ struct HomeView: View {
                     if model.pushOff {
                         Button { UIApplication.shared.open(URL(string: UIApplication.openNotificationSettingsURLString)!) } label: { Notice(text: L("push.off")) }.buttonStyle(.plain)
                     }
+                    if let why = model.relayProblem {
+                        Button { Task { await model.introduce() } } label: { Notice(text: L("push.relay", why)) }.buttonStyle(.plain)
+                    }
                     if let f = model.failure { Notice(text: f.localizedDescription) }
                     if let problem { Notice(text: problem) }
                     if let s = model.state { content(s) } else if model.failure == nil { ProgressView().padding(60) }
