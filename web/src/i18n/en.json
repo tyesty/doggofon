@@ -96,7 +96,11 @@
   "status": {
     "resting": "Resting",
     "moving": "Walking around",
-    "unknown": "No signal",
+    "unknown": "Not connected",
+    "noneConnected": "No camera connected",
+    "noneConnectedText": "As soon as a camera is connected, you see its picture here.",
+    "notConnected": "{{name}} is not connected",
+    "soundOnly": "Only sound, no picture",
     "blind": "No picture",
     "deaf": "No sound",
     "watch": "Watch live",

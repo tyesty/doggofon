@@ -33,13 +33,13 @@ struct LiveBoard: View {
                     if let steer = c.steer { PlacesRow(camera: c.id, steer: steer).id(c.id) }
                     if c.treat == true { TreatButton(camera: c).id("treat-" + c.id) }
                 }
-            } else {
+            } else if any {
                 Button { wanted = true } label: {
                     RoundedRectangle(cornerRadius: 26).fill(Color.card).aspectRatio(16 / 9, contentMode: .fit)
-                        .overlay { Label(L(any ? "status.watch" : "status.blind"), systemImage: any ? "eye" : "video.slash").font(.headline) }
+                        .overlay { Label(L("status.watch"), systemImage: "eye").font(.headline) }
                 }
-                .buttonStyle(.plain).disabled(!any)
-            }
+                .buttonStyle(.plain)
+            } else { missing(tiled ? nil : c) }
             if several {
                 HStack(spacing: 8) {
                     mode("status.auto", "sparkles", on: !tiled && pick == nil) { grid = false; pick = nil }
@@ -53,6 +53,18 @@ struct LiveBoard: View {
         }
     }
 
+    /// Says why there is nothing to see.
+    private func missing(_ one: Camera?) -> some View {
+        let none = state.cameras.allSatisfy(\.off)
+        return VStack(spacing: 8) {
+            Image(systemName: "video.slash").font(.title).foregroundStyle(Color.quiet)
+            Text(none ? L("status.noneConnected") : one.map { $0.off ? L("status.notConnected", $0.name) : L("status.soundOnly") } ?? L("status.soundOnly")).font(.title3.bold())
+            if none { Text(L("status.noneConnectedText")).font(.subheadline).foregroundStyle(Color.quiet) }
+        }
+        .multilineTextAlignment(.center).padding(20)
+        .frame(maxWidth: .infinity, minHeight: 200).background(Color.rail, in: .rect(cornerRadius: 26)).accessibilityElement(children: .combine)
+    }
+
     @ViewBuilder private func tiles(focus: String) -> some View {
         let list = state.cameras.filter { !hidden.contains($0.id) }
         if list.isEmpty {
@@ -63,7 +75,7 @@ struct LiveBoard: View {
                     Button { pick = c.id } label: {
                         Group {
                             if c.picture { LiveView(camera: c.id, corner: 18, muted: .constant(true), plain: true) } else {
-                                Color.black.aspectRatio(16 / 9, contentMode: .fit).overlay { Text(L("status.blind")).foregroundStyle(.white) }.clipShape(.rect(cornerRadius: 18))
+                                Color.black.aspectRatio(16 / 9, contentMode: .fit).overlay { Text(c.status.0).foregroundStyle(.white) }.clipShape(.rect(cornerRadius: 18))
                             }
                         }
                         .overlay(alignment: .topLeading) { NameTag(name: c.name, tone: c.status.1) }

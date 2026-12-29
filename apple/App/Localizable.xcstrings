@@ -5872,13 +5872,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kein Signal"
+            "value": "Nicht verbunden"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No signal"
+            "value": "Not connected"
           }
         }
       }
@@ -7001,6 +7001,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dog"
+          }
+        }
+      }
+    },
+    "status.noneConnected": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Kamera verbunden"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No camera connected"
+          }
+        }
+      }
+    },
+    "status.noneConnectedText": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sobald eine Kamera verbunden ist, siehst du hier ihr Bild."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "As soon as a camera is connected, you see its picture here."
+          }
+        }
+      }
+    },
+    "status.notConnected": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ist nicht verbunden"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is not connected"
+          }
+        }
+      }
+    },
+    "status.soundOnly": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur Ton, kein Bild"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only sound, no picture"
           }
         }
       }

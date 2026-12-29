@@ -1,4 +1,4 @@
-import { Check, Eye, LayoutGrid, Sparkles } from 'lucide-react'
+import { Check, Eye, LayoutGrid, Sparkles, VideoOff } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Camera } from '../lib/api'
@@ -35,10 +35,24 @@ function Tiles({ list, focus, onPick }: { list: Camera[]; focus?: string; onPick
     <div className={`tiles ${list.length > 2 ? 'many' : ''}`}>
       {list.map((c) => (
         <button key={c.id} className={c.id === focus && list.length > 1 ? 'focus' : ''} aria-label={t('status.enlarge', { name: c.name })} onClick={() => onPick(c.id)}>
-          {c.picture ? <LiveVideo id={c.id} plain /> : <span className="video"><span className="overlay">{t('status.blind')}</span></span>}
+          {c.picture ? <LiveVideo id={c.id} plain /> : <span className="video"><span className="overlay">{t(headline(c).text)}</span></span>}
           <span className="name"><span className={`dot ${headline(c).tone}`} />{c.name}</span>
         </button>
       ))}
+    </div>
+  )
+}
+
+/** Says why there is nothing to see. */
+function NoPicture({ cameras, one }: { cameras: Camera[]; one?: Camera }) {
+  const { t } = useTranslation()
+  const off = (c: Camera) => !c.picture && !c.sound
+  const none = cameras.every(off)
+  return (
+    <div className="poster missing">
+      <VideoOff size={34} aria-hidden />
+      <strong>{none ? t('status.noneConnected') : one && off(one) ? t('status.notConnected', { name: one.name }) : t('status.soundOnly')}</strong>
+      {none && <span className="quiet">{t('status.noneConnectedText')}</span>}
     </div>
   )
 }
@@ -61,10 +75,8 @@ export function Live({ cameras, shown, view: v, open, dog }: { cameras: Camera[]
   const show = any && (open || wanted || v.direct)
   return (
     <section className="live">
-      {!show ? (
-        <button className="poster" disabled={!any} onClick={() => setWanted(true)}>
-          {any && <Eye size={26} aria-hidden />}{t(any ? 'status.watch' : 'status.blind')}
-        </button>
+      {!any ? <NoPicture cameras={cameras} one={grid ? undefined : shown} /> : !show ? (
+        <button className="poster" onClick={() => setWanted(true)}><Eye size={26} aria-hidden />{t('status.watch')}</button>
       ) : grid ? <Tiles list={v.tiles} focus={shown.id} onPick={v.pick} /> : <Stage camera={shown} named={several} onError={setError} />}
       <ErrorNote error={error} />
       {show && !grid && shown.steer && <Places key={shown.id} camera={shown} dog={dog} />}

@@ -126,9 +126,12 @@ private struct SoFar: View {
 }
 
 extension Camera {
+    /// Nothing comes from it at all.
+    var off: Bool { !picture && !sound }
+
     /// What it notices right now, in words and color.
     @MainActor var status: (String, Color) {
-        if !picture, !sound { return (L("status.unknown"), .gap) }
+        if off { return (L("status.unknown"), .gap) }
         if !heard.isEmpty { return (heardName, .sound) }
         if !picture { return (L("status.blind"), .gap) }
         if !sound { return (L("status.deaf"), .gap) }

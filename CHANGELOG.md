@@ -6,6 +6,8 @@ What is new in each version, and what to watch out for when updating. The releas
 
 - iPhone and iPad: events without a recording now just say so after the camera, no longer with a whole sentence behind a comma
 - Web interface: the line for the median of the week has its proper sign below the charts again
+- Without a connected camera, the start page says so instead of just "No picture"
+- A short break in the connection no longer empties the page and no longer says that Doggofon cannot be reached
 
 ## 0.21.0
 
