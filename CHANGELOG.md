@@ -10,6 +10,7 @@ What is new in each version, and what to watch out for when updating. The releas
 - A short break in the connection no longer empties the page and no longer says that Doggofon cannot be reached
 - The heading of the start page is smaller and adapts to the length of the text. While nothing is recorded it says that Doggofon is paused, no longer that somebody is home
 - Long names of dogs no longer push the settings off the page or hide the logo in the app
+- The cameras below the live picture are small pictures now, and those that are not connected wait behind one line
 
 ## 0.21.0
 

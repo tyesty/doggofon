@@ -158,6 +158,8 @@ extension Camera {
 /// How full a filming device is; nothing for cameras that do not say it.
 struct BatteryLabel: View {
     let camera: Camera
+    /// Small and on a plate of its own, to lie on a picture.
+    var onPicture = false
 
     var body: some View {
         if let b = camera.battery {
@@ -165,8 +167,8 @@ struct BatteryLabel: View {
                 Image(systemName: b.charging ? "battery.100percent.bolt" : "battery.\(b.level > 87 ? 100 : b.level > 62 ? 75 : b.level > 37 ? 50 : b.level > 12 ? 25 : 0)percent")
                 Text("\(b.level) %").monospacedDigit()
             }
-            .font(.subheadline.weight(b.low ? .semibold : .regular)).foregroundStyle(b.low ? Color.ink : .quiet).fixedSize()
-            .padding(.horizontal, b.low ? 8 : 0).padding(.vertical, b.low ? 2 : 0).background(b.low ? Color.badBack : .clear, in: .capsule)
+            .font((onPicture ? Font.caption2 : .subheadline).weight(b.low || onPicture ? .semibold : .regular)).foregroundStyle(b.low ? Color.ink : onPicture ? .white : .quiet).fixedSize()
+            .padding(.horizontal, onPicture ? 6 : b.low ? 8 : 0).padding(.vertical, b.low || onPicture ? 2 : 0).background(b.low ? Color.badBack : onPicture ? .black.opacity(0.65) : .clear, in: .capsule)
             .accessibilityElement(children: .ignore).accessibilityLabel(L(b.charging ? "status.charging" : b.low ? "status.batteryLow" : "status.battery", "\(b.level) %"))
         }
     }

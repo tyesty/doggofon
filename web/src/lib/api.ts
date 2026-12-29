@@ -21,6 +21,8 @@ export type Camera = {
   steer: { places: boolean; follow: boolean; testUntil?: string } | null
   /** The camera can give a treat. */
   treat: boolean
+  /** It delivered in this session and now gives nothing any more. */
+  lost: boolean
   heard: string
   heardName: string
   otherNames: string[]

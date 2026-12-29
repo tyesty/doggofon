@@ -296,6 +296,31 @@ div.range button.on, div.range button.on:hover:not(:disabled) { border-color: va
 .zoom { position: absolute; left: 8px; bottom: 8px; display: flex; gap: 8px; }
 .zoom.beside { left: 60px; }
 .zoom .over { position: static; }
+/* On narrow displays the row goes on beyond the edge and can be swiped. */
+.live { min-width: 0; }
+.cameras { display: flex; gap: 8px; margin: 0 -16px; padding: 3px 16px; overflow-x: auto; scrollbar-width: none; scroll-padding: 16px; }
+.cameras > button { flex: none; width: 136px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; padding: 5px 5px 9px; border-radius: 16px; text-align: left; }
+.cameras > .on, .cameras > .on:hover:not(:disabled) { border-color: var(--main); background: var(--press); box-shadow: inset 0 0 0 1px var(--main); }
+.cameras .small { position: relative; display: grid; place-items: center; aspect-ratio: 16 / 10; margin-bottom: 6px; border-radius: 11px; overflow: hidden; background: var(--bg); color: var(--quiet); }
+.cameras img { position: absolute; width: 100%; height: 100%; object-fit: cover; }
+.cameras strong, .cameras .state { padding: 0 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cameras strong { font-size: 0.95rem; font-weight: 650; }
+.cameras .state { color: var(--quiet); font-size: 0.84rem; font-weight: 400; }
+.cameras .dot { width: 9px; height: 9px; margin-right: 6px; }
+.cameras .check { position: absolute; left: 5px; top: 5px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--main); color: var(--on-main); }
+.cameras .battery { position: absolute; right: 5px; bottom: 5px; padding: 1px 7px; border-radius: 99px; font-size: 0.78rem; }
+.cameras .battery:not(.low) { background: #000a; color: #fff; }
+.only { display: flex; align-items: center; gap: 8px; color: var(--quiet); }
+.only strong { color: var(--ink); }
+.away button { min-height: 44px; margin: -6px 0; padding: 0; border: 0; background: none; color: var(--quiet); font-weight: 500; }
+.away button:hover:not(:disabled) { background: none; color: var(--ink); }
+.away [aria-expanded='true'] svg { transform: rotate(180deg); }
+.away ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 2px 20px; margin-top: 8px; padding: 10px 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); list-style: none; }
+.away li { display: flex; align-items: center; gap: 10px; min-height: 36px; overflow-wrap: anywhere; }
+@media (min-width: 901px) {
+  .cameras { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); margin: 0; padding: 0; overflow: visible; }
+  .cameras > button { width: auto; }
+}
 .tiles { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .tiles.many { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .tiles button { position: relative; display: block; min-height: 0; padding: 0; border: 0; border-radius: 18px; overflow: hidden; background: none; }

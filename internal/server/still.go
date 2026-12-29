@@ -35,6 +35,22 @@ func (s *Server) still(w http.ResponseWriter, r *http.Request) {
 	http.ServeFile(w, r, path)
 }
 
+// picture answers with what a camera sees now, small, to choose between cameras.
+func (s *Server) picture(w http.ResponseWriter, r *http.Request) {
+	raw, err := s.hub.Picture(r.PathValue("id"))
+	if err != nil {
+		failErr(w, err)
+		return
+	}
+	if raw == nil {
+		fail(w, http.StatusNotFound, "not_found")
+		return
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("Content-Type", "image/jpeg")
+	w.Write(raw)
+}
+
 func (s *Server) makeStill(ctx context.Context, clip, path string) error {
 	// One at a time: a page asks for many at once, and watching the dog comes first.
 	s.stills.Lock()
