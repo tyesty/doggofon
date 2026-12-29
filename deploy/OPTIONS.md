@@ -87,10 +87,4 @@ Doggofon deletes videos without a label after 30 days. `DOGGOFON_KEEP_DAYS=14` m
 
 ## Without the script
 
-The script only writes two files and starts Docker Compose. You can do that yourself:
-
-1. Download [compose.yaml](compose.yaml) and [env.example](env.example) to a folder, and rename `env.example` to `.env`.
-2. Enter your values in `.env`. Then `chmod 600 .env` keeps other users of the computer from reading it.
-3. Run `docker compose up -d`. The setup code is in `docker logs doggofon`.
-
-All other settings, such as signing in with a provider (OIDC), are in [Running Doggofon on a server](../docs/server.md).
+The script only writes two files and starts Docker Compose. [Doggofon with Docker Compose](COMPOSE.md) shows how to do that yourself, and explains all settings.
