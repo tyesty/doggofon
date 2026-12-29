@@ -41,7 +41,7 @@ struct HomeView: View {
             ContentUnavailableView(L("home.noCameras"), systemImage: "video.slash", description: Text(L("home.noCamerasText")))
         } else {
             VStack(alignment: .leading, spacing: 4) {
-                Text(s.session == nil ? L("home.together") : s.mood.text).font(.system(size: 32, weight: .heavy, design: .rounded)).minimumScaleFactor(0.7).lineLimit(2)
+                Headline(text: s.session == nil ? L("home.together") : s.mood.text)
                 if s.session == nil { Text(L("home.togetherText")).foregroundStyle(Color.quiet) }
                 if let run = s.session {
                     Text("\(L("home.sinceMood", duration(Int(s.now.timeIntervalSince(s.mood.since))))), \(L("home.aloneSince", clock(run.start)))").font(.body).foregroundStyle(Color.quiet).monospacedDigit()
@@ -92,6 +92,21 @@ struct HomeView: View {
             } catch { problem = error.localizedDescription }
         }
     }
+}
+
+/// Gets smaller until it fits on one line. Only what is still too long then takes a second one.
+private struct Headline: View {
+    let text: String
+    @ScaledMetric(relativeTo: .largeTitle) private var full: CGFloat = 32
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            ForEach([1, 0.94, 0.88, 0.82, 0.76, 0.7], id: \.self) { line($0).lineLimit(1).fixedSize() }
+            line(0.8).fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func line(_ share: CGFloat) -> some View { Text(text).font(.system(size: full * share, weight: .heavy, design: .rounded)) }
 }
 
 /// The running time in one strip.
