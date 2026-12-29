@@ -2,6 +2,11 @@
 
 What is new in each version, and what to watch out for when updating. The release takes its text from here.
 
+## Unreleased
+
+- iPhone and iPad: events without a recording now just say so after the camera, no longer with a whole sentence behind a comma
+- Web interface: the line for the median of the week has its proper sign below the charts again
+
 ## 0.21.0
 
 - The installation guide now uses Docker Compose, with a quick run for a first look and a list of all settings. The script is still there

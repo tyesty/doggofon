@@ -81,7 +81,7 @@ struct Story: View {
     }
 
     private func detail(_ e: DoggofonEvent) -> String {
-        [duration(max(1, Int(e.end.timeIntervalSince(e.start)))), session.cameras.count > 1 ? place(e) : nil, e.clip || e.gap ? nil : L("session.noClip")].compactMap { $0 }.joined(separator: ", ")
+        [duration(max(1, Int(e.end.timeIntervalSince(e.start)))), session.cameras.count > 1 ? place(e) : nil, e.clip || e.gap ? nil : L("session.withoutClip")].compactMap { $0 }.joined(separator: ", ")
     }
 }
 

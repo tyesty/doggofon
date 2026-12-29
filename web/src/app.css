@@ -182,7 +182,7 @@ nav a.active, .tools a.active { color: var(--ink); background: var(--press); }
 .key span { display: flex; align-items: center; gap: 7px; }
 .key i { width: 11px; height: 11px; border-radius: 50%; background: var(--calm); }
 .key i.open { background: none; border: 2.5px solid var(--calm); }
-.key i.line { width: 18px; height: 2px; border-radius: 1px; }
+.key i.week { width: 18px; height: 2px; border-radius: 1px; }
 .bars { display: grid; gap: 12px; }
 .bars li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; list-style: none; }
 .bars div { grid-column: 1 / -1; height: 8px; border-radius: 4px; background: var(--press); }

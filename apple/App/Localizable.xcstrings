@@ -3928,6 +3928,23 @@
         }
       }
     },
+    "session.withoutClip": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ohne Aufnahme"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no recording"
+          }
+        }
+      }
+    },
     "session.noEvents": {
       "extractionState": "manual",
       "localizations": {
