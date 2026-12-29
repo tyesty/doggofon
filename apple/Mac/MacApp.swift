@@ -67,6 +67,9 @@ private struct CameraView: View {
     @State private var busy = false
     @State private var leaving = false
     @State private var problem: String?
+    /// The camera that is getting another name.
+    @State private var naming: String?
+    @State private var name = ""
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -95,9 +98,11 @@ private struct CameraView: View {
                     if cameras.isEmpty { Text(L("mac.none")).foregroundStyle(Color.quiet) }
                     ForEach($cameras) { $c in
                         HStack(spacing: 10) {
-                            Toggle(c.name, isOn: $c.on).labelsHidden()
-                            TextField(L("film.name"), text: $c.name).textFieldStyle(.roundedBorder).labelsHidden()
+                            Toggle(isOn: $c.on) { Text(c.name).lineLimit(1).padding(.leading, 4) }
                             if !there.contains(c.device) { Text(L("mac.missing")).font(.footnote).foregroundStyle(Color.quiet) }
+                            Spacer(minLength: 0)
+                            Button { name = c.name; naming = c.device } label: { Image(systemName: "pencil").frame(width: 32, height: 28).contentShape(.rect) }
+                                .buttonStyle(.plain).foregroundStyle(Color.quiet).help(L("camera.rename")).accessibilityLabel(L("camera.rename") + ": " + c.name)
                         }
                     }
                     Divider()
@@ -126,6 +131,11 @@ private struct CameraView: View {
         .onChange(of: cameras) { _, list in Choice.save(list) }
         .onReceive(NotificationCenter.default.publisher(for: AVCaptureDevice.wasConnectedNotification)) { _ in refresh() }
         .onReceive(NotificationCenter.default.publisher(for: AVCaptureDevice.wasDisconnectedNotification)) { _ in refresh() }
+        .alert(L("camera.rename"), isPresented: Binding { naming != nil } set: { if !$0 { naming = nil } }, presenting: naming) { device in
+            TextField(L("film.name"), text: $name)
+            Button(L("save")) { rename(device) }
+            Button(L("cancel"), role: .cancel) {}
+        }
         .alert(L("signin.outTitle"), isPresented: $leaving) {
             Button(L("cancel"), role: .cancel) {}
             Button(L("signin.out"), role: .destructive) {
@@ -138,6 +148,12 @@ private struct CameraView: View {
     }
 
     private var wanted: [Filming.Wanted] { cameras.filter(\.on).map { .init(device: $0.device, name: $0.name.trimmingCharacters(in: .whitespaces)) } }
+
+    private func rename(_ device: String) {
+        let new = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !new.isEmpty, let i = cameras.firstIndex(where: { $0.device == device }) else { return }
+        cameras[i].name = new
+    }
 
     private func refresh() {
         there = Set(Device.cameras.map(\.uniqueID))
