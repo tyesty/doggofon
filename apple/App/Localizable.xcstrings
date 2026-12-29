@@ -7208,6 +7208,23 @@
           }
         }
       }
+    },
+    "watch.stopAsk": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufzeichnung beenden?"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop recording?"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

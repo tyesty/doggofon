@@ -51,6 +51,7 @@ targets:
     sources:
       - Watch
       - App/API.swift
+      - App/Looks.swift
       - App/Keychain.swift
       - App/Text.swift
       - App/Localizable.xcstrings

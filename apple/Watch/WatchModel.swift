@@ -10,13 +10,15 @@ final class WatchModel: NSObject {
     private(set) var state: LiveState?
     private(set) var offline = false
     /// The camera somebody chose; without one Doggofon chooses.
-    private var chosen: String?
+    var pick: String?
 
     var api: API? { credentials.map(API.init) }
-    var cameras: [Camera] { state?.cameras.filter(\.picture) ?? [] }
-    var camera: Camera? {
-        cameras.first { $0.id == chosen } ?? cameras.first { $0.id == state?.focus } ?? cameras.first
-    }
+    var cameras: [Camera] { state?.here ?? [] }
+    /// What the large picture shows.
+    var camera: Camera? { state?.shown(pick) }
+    /// Those that can show something, to go through them.
+    private var showing: [Camera] { cameras.filter(\.picture) }
+    var several: Bool { showing.count > 1 }
 
     @ObservationIgnored private var listener: Task<Void, Never>?
 
@@ -35,8 +37,8 @@ final class WatchModel: NSObject {
     }
 
     func next() {
-        guard let now = cameras.firstIndex(where: { $0.id == camera?.id }) else { return }
-        chosen = cameras[(now + 1) % cameras.count].id
+        guard let now = showing.firstIndex(where: { $0.id == camera?.id }) else { return }
+        pick = showing[(now + 1) % showing.count].id
     }
 
     func connect() {
