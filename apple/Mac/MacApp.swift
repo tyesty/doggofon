@@ -62,8 +62,8 @@ private struct CameraView: View {
     @AppStorage("resolution") private var resolution = Resolution.normal
     @State private var film = Filming.shared
     @State private var cameras: [Choice] = []
-    /// Which of them are plugged in.
-    @State private var there: Set<String> = []
+    /// Those that are plugged in, with what macOS calls them.
+    @State private var there: [String: String] = [:]
     @State private var busy = false
     @State private var leaving = false
     @State private var problem: String?
@@ -98,8 +98,14 @@ private struct CameraView: View {
                     if cameras.isEmpty { Text(L("mac.none")).foregroundStyle(Color.quiet) }
                     ForEach($cameras) { $c in
                         HStack(spacing: 10) {
-                            Toggle(isOn: $c.on) { Text(c.name).lineLimit(1).padding(.leading, 4) }
-                            if !there.contains(c.device) { Text(L("mac.missing")).font(.footnote).foregroundStyle(Color.quiet) }
+                            Toggle(isOn: $c.on) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(there[c.device] ?? c.name)
+                                    if let own = there[c.device], own != c.name { Text(L("mac.called", c.name)).font(.footnote).foregroundStyle(Color.quiet) }
+                                }
+                                .lineLimit(1).padding(.leading, 4)
+                            }
+                            if there[c.device] == nil { Text(L("mac.missing")).font(.footnote).foregroundStyle(Color.quiet) }
                             Spacer(minLength: 0)
                             Button { name = c.name; naming = c.device } label: { Image(systemName: "pencil").frame(width: 32, height: 28).contentShape(.rect) }
                                 .buttonStyle(.plain).foregroundStyle(Color.quiet).help(L("camera.rename")).accessibilityLabel(L("camera.rename") + ": " + c.name)
@@ -135,7 +141,7 @@ private struct CameraView: View {
             TextField(L("film.name"), text: $name)
             Button(L("save")) { rename(device) }
             Button(L("cancel"), role: .cancel) {}
-        }
+        } message: { _ in Text(L("mac.nameText")) }
         .alert(L("signin.outTitle"), isPresented: $leaving) {
             Button(L("cancel"), role: .cancel) {}
             Button(L("signin.out"), role: .destructive) {
@@ -156,7 +162,7 @@ private struct CameraView: View {
     }
 
     private func refresh() {
-        there = Set(Device.cameras.map(\.uniqueID))
+        there = Dictionary(Device.cameras.map { ($0.uniqueID, $0.localizedName) }) { a, _ in a }
         cameras = Choice.load()
     }
 }

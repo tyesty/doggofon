@@ -2007,6 +2007,23 @@
         }
       }
     },
+    "mac.called": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heißt in Doggofon „%@“"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Called “%@” in Doggofon"
+          }
+        }
+      }
+    },
     "mac.cameras": {
       "extractionState": "manual",
       "localizations": {
@@ -2105,6 +2122,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Not connected"
+          }
+        }
+      }
+    },
+    "mac.nameText": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unter diesem Namen siehst du die Kamera in Doggofon."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is what the camera is called in Doggofon."
           }
         }
       }
