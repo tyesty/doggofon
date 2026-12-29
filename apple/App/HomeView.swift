@@ -141,39 +141,6 @@ private struct SoFar: View {
     }
 }
 
-extension Camera {
-    /// Nothing comes from it at all.
-    var off: Bool { !picture && !sound }
-
-    /// What it notices right now, in words and color.
-    @MainActor var status: (String, Color) {
-        if off { return (L(lost == true ? "status.lost" : "status.unknown"), .gap) }
-        if !heard.isEmpty { return (heardName, .sound) }
-        if !picture { return (L("status.blind"), .gap) }
-        if !sound { return (L("status.deaf"), .gap) }
-        return (L("status." + activity), ["moving", "motion"].contains(activity) ? .motion : activity == "resting" ? .calm : .gap)
-    }
-}
-
-/// How full a filming device is; nothing for cameras that do not say it.
-struct BatteryLabel: View {
-    let camera: Camera
-    /// Small and on a plate of its own, to lie on a picture.
-    var onPicture = false
-
-    var body: some View {
-        if let b = camera.battery {
-            HStack(spacing: 4) {
-                Image(systemName: b.charging ? "battery.100percent.bolt" : "battery.\(b.level > 87 ? 100 : b.level > 62 ? 75 : b.level > 37 ? 50 : b.level > 12 ? 25 : 0)percent")
-                Text("\(b.level) %").monospacedDigit()
-            }
-            .font((onPicture ? Font.caption2 : .subheadline).weight(b.low || onPicture ? .semibold : .regular)).foregroundStyle(b.low ? Color.ink : onPicture ? .white : .quiet).fixedSize()
-            .padding(.horizontal, onPicture ? 6 : b.low ? 8 : 0).padding(.vertical, b.low || onPicture ? 2 : 0).background(b.low ? Color.badBack : onPicture ? .black.opacity(0.65) : .clear, in: .capsule)
-            .accessibilityElement(children: .ignore).accessibilityLabel(L(b.charging ? "status.charging" : b.low ? "status.batteryLow" : "status.battery", "\(b.level) %"))
-        }
-    }
-}
-
 struct CameraCard: View {
     let camera: Camera
     @Environment(Model.self) private var model

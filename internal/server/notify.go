@@ -2,9 +2,12 @@ package server
 
 import (
 	"context"
+	"crypto/rand"
 	"errors"
 	"fmt"
 	"log/slog"
+	"net/http"
+	"slices"
 	"sync"
 	"time"
 
@@ -28,10 +31,23 @@ type Notifier struct {
 	updates chan watch.Update
 	// Skip leaves out devices by their sign-in, for example those that film; nil leaves out none.
 	Skip func(signin string) bool
+	// Picture takes a picture with a camera; nil sends notifications without.
+	Picture func(camera string) ([]byte, error)
 
-	mu   sync.Mutex
-	sent time.Time // when Apple last took a notification
+	mu       sync.Mutex
+	sent     time.Time // when Apple last took a notification
+	pictures []kept
 }
+
+// kept is the picture of a notification. Apple only gets to see the ID; the devices fetch the
+// picture from here.
+type kept struct {
+	id  string
+	raw []byte
+}
+
+// keepPictures is enough for everything a phone may want to show again; a picture has about 30 KB.
+const keepPictures = 50
 
 // NewNotifier prepares sending; without a signer nothing is sent.
 func NewNotifier(signer push.Signer, db *store.Store) *Notifier {
@@ -65,7 +81,8 @@ func (n *Notifier) Run(ctx context.Context) {
 			case <-ctx.Done():
 				return
 			case v := <-n.notices:
-				word := func(lang string) push.Message { return notice(v, lang) }
+				picture := n.take(v.Picture)
+				word := func(lang string) push.Message { return illustrate(notice(v, lang), picture, v.Picture) }
 				if v.Kind == watch.NoticeReport || v.Kind == watch.NoticeGoal {
 					s, events, err := load(n.db, v.Session)
 					if err != nil {
@@ -89,6 +106,60 @@ func (n *Notifier) Run(ctx context.Context) {
 		}
 	})
 	wg.Wait()
+}
+
+// take keeps what a camera sees at this moment and returns the ID of the picture, "" without one.
+func (n *Notifier) take(camera string) string {
+	if camera == "" || n.Picture == nil || n.signer == nil {
+		return ""
+	}
+	raw, err := n.Picture(camera)
+	if err != nil {
+		slog.Error("picture of a notification", "err", err)
+	}
+	if raw == nil {
+		return ""
+	}
+	id := rand.Text()
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	n.pictures = append(n.pictures, kept{id, raw})
+	if len(n.pictures) > keepPictures {
+		n.pictures = slices.Delete(n.pictures, 0, 1)
+	}
+	return id
+}
+
+// illustrate tells the app where to get the picture before it shows the notification.
+func illustrate(m push.Message, picture, camera string) push.Message {
+	if picture == "" {
+		return m
+	}
+	p := m.Payload.(map[string]any)
+	p["picture"], p["camera"] = picture, camera
+	aps := p["aps"].(map[string]any)
+	aps["mutable-content"], aps["category"] = 1, "picture"
+	return m
+}
+
+// noticePicture answers with the picture of a notification, as long as it is kept.
+func (s *Server) noticePicture(w http.ResponseWriter, r *http.Request) {
+	if n := s.opt.Notifier; n != nil {
+		n.mu.Lock()
+		i := slices.IndexFunc(n.pictures, func(k kept) bool { return k.id == r.PathValue("id") })
+		var raw []byte
+		if i >= 0 {
+			raw = n.pictures[i].raw
+		}
+		n.mu.Unlock()
+		if raw != nil {
+			w.Header().Set("Cache-Control", "private, max-age=86400")
+			w.Header().Set("Content-Type", "image/jpeg")
+			w.Write(raw)
+			return
+		}
+	}
+	fail(w, http.StatusNotFound, "not_found")
 }
 
 // notice words a notification in the language of the phone. Only what needs somebody makes a

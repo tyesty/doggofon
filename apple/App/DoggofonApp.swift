@@ -24,10 +24,15 @@ struct DoggofonApp: App {
 final class AppDelegate: NSObject, UIApplicationDelegate, @preconcurrency UNUserNotificationCenterDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         UNUserNotificationCenter.current().delegate = self
+        // Shown when a notification with a picture is held down, and on the Apple Watch.
+        UNUserNotificationCenter.current().setNotificationCategories([UNNotificationCategory(identifier: "picture", actions: [
+            UNNotificationAction(identifier: "live", title: L("status.watch"), options: .foreground, icon: UNNotificationActionIcon(systemImageName: "play.fill")),
+        ], intentIdentifiers: [])])
         for (style, key) in [(UIFont.TextStyle.largeTitle, \UINavigationBar.largeTitleTextAttributes), (.headline, \.titleTextAttributes)] {
             let base = UIFontDescriptor.preferredFontDescriptor(withTextStyle: style).withSymbolicTraits(.traitBold)
             if let round = base?.withDesign(.rounded) { UINavigationBar.appearance()[keyPath: key] = [.font: UIFont(descriptor: round, size: 0), .foregroundColor: UIColor(Color.ink)] }
         }
+        WatchLink.shared.start()
         // iOS also launches the app in the background, to hand over the token of an activity a push has started.
         if Model.shared.credentials != nil { LiveSession.shared.start() }
         return true
@@ -51,7 +56,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, @preconcurrency UNUser
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
                                 withCompletionHandler done: @escaping () -> Void) {
-        if let id = response.notification.request.content.userInfo["session"] as? NSNumber { Model.shared.open(session: id.int64Value) }
+        if response.actionIdentifier == "live" { Model.shared.watch() } else if let id = response.notification.request.content.userInfo["session"] as? NSNumber { Model.shared.open(session: id.int64Value) }
         done()
     }
 }

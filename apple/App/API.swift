@@ -131,6 +131,14 @@ struct SessionRow: Codable, Identifiable, Sendable {
     let archived: Bool
 }
 
+/// What one version brought, worded by the server.
+struct News: Decodable, Identifiable, Sendable {
+    let version, date: String
+    let items: [String]
+    var id: String { version }
+    var day: Date? { try? Date(date, strategy: .iso8601.year().month().day()) }
+}
+
 struct LabelCount: Codable, Sendable { let name: String; let count: Int }
 
 /// An event in the search results, with the session it belongs to.
@@ -371,6 +379,8 @@ struct API: Sendable {
 
     func nameSession(_ id: Int64, _ name: String) async throws { try await send(request("api/sessions/\(id)", "PUT", body: JSONEncoder().encode(["name": name]))) }
 
+    func state() async throws -> LiveState { try await get("api/state") }
+    func news() async throws -> [News] { try await get("api/news") }
     func labels() async throws -> [LabelCount] { try await get("api/labels") }
     /// Replaces the labels of an event and returns them as the server spells them.
     func setLabels(_ event: Int64, _ labels: [String]) async throws -> [String] {

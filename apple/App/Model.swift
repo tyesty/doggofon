@@ -84,6 +84,7 @@ final class Model {
         credentials = c
         connect()
         #if os(iOS)
+        WatchLink.shared.send()
         Task { await askForPush() }
         #endif
     }
@@ -102,6 +103,7 @@ final class Model {
         Keychain.clear()
         credentials = nil
         #if os(iOS)
+        WatchLink.shared.send()
         relayProblem = nil
         #endif
         history = []
@@ -122,6 +124,12 @@ final class Model {
         if ok { UIApplication.shared.registerForRemoteNotifications() }
     }
     #endif
+
+    /// Somebody wants to see the dog now.
+    func watch() {
+        history = []
+        tab = .home
+    }
 
     func open(session: Int64) {
         history = [session]

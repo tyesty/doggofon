@@ -4,6 +4,7 @@ options:
   deploymentTarget:
     iOS: "26.0"
     macOS: "15.0"
+    watchOS: "26.0"
   developmentLanguage: de
 configFiles:
   Debug: Config/Base.xcconfig
@@ -11,7 +12,7 @@ configFiles:
 settings:
   base:
     SWIFT_VERSION: "6.0"
-    MARKETING_VERSION: "0.22.0"
+    MARKETING_VERSION: "0.23.0"
     CURRENT_PROJECT_VERSION: "1"
     CODE_SIGN_STYLE: Automatic
 packages:
@@ -26,6 +27,8 @@ targets:
     dependencies:
       - package: WebRTC
       - target: DoggofonWidgets
+      - target: DoggofonNotice
+      - target: DoggofonWatch
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.tyesty.kaz
@@ -42,6 +45,53 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: dev.tyesty.kaz.widgets
         TARGETED_DEVICE_FAMILY: "1,2"
         INFOPLIST_FILE: Widgets/Info.plist
+        SKIP_INSTALL: YES
+  DoggofonNotice:
+    type: app-extension
+    platform: iOS
+    sources: [Notice, App/NoticePicture.swift, App/Keychain.swift]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.tyesty.kaz.notice
+        TARGETED_DEVICE_FAMILY: "1,2"
+        INFOPLIST_FILE: Notice/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Notice/Notice.entitlements
+        SWIFT_VERSION: "5.0" # the class of Apple is older than Swift's rules for threads
+        SKIP_INSTALL: YES
+  DoggofonFace:
+    type: app-extension
+    platform: watchOS
+    sources:
+      - Face
+      - App/API.swift
+      - App/Looks.swift
+      - App/Keychain.swift
+      - App/Text.swift
+      - App/Localizable.xcstrings
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.tyesty.kaz.watchkitapp.face
+        INFOPLIST_FILE: Face/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Face/Face.entitlements
+        SKIP_INSTALL: YES
+  DoggofonWatch:
+    type: application
+    platform: watchOS
+    dependencies:
+      - target: DoggofonFace
+    sources:
+      - Watch
+      - App/NoticePicture.swift
+      - App/API.swift
+      - App/Looks.swift
+      - App/Keychain.swift
+      - App/Text.swift
+      - App/Localizable.xcstrings
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.tyesty.kaz.watchkitapp
+        INFOPLIST_FILE: Watch/Info.plist
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         SKIP_INSTALL: YES
   DoggofonMac:
     type: application

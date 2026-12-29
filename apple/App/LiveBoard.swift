@@ -1,15 +1,5 @@
 import SwiftUI
 
-extension LiveState {
-    /// The picked camera, else the one on which something is happening.
-    func shown(_ pick: String?) -> Camera? {
-        here.first { $0.id == pick } ?? cameras.first { $0.id == focus } ?? cameras.first { $0.picture && $0.dog } ?? cameras.first(where: \.picture) ?? here.first ?? cameras.first
-    }
-
-    /// Those that show something, or did until just now.
-    var here: [Camera] { cameras.filter { !$0.off || $0.lost == true } }
-}
-
 /// The live picture: the camera where something happens, several at once, or one that was picked.
 struct LiveBoard: View {
     let state: LiveState
@@ -137,11 +127,6 @@ struct LiveBoard: View {
     }
 
     private func toggle(_ id: String) { hiddenList = hidden.symmetricDifference([id]).sorted().joined(separator: " ") }
-}
-
-private struct StateLine: View {
-    let camera: Camera
-    var body: some View { HStack(spacing: 6) { Circle().fill(camera.status.1).frame(width: 9, height: 9); Text(camera.status.0) } }
 }
 
 /// What a camera sees, fetched again now and then while somebody looks. Without a camera only a symbol.

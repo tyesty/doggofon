@@ -50,6 +50,8 @@ type Camera struct {
 	// The numbers tell which frame and which picture belong together; they begin again with every
 	// connection.
 	OnPicture func(n int, picture []byte)
+
+	live live
 }
 
 // Run blocks until the context ends and reconnects whenever a stream breaks.
@@ -112,9 +114,12 @@ func (c *Camera) readPicture(ctx context.Context) error {
 		"-map", "0:v:0", "-map", "0:a:0?", "-vf", "fps=10,scale=640:640:force_original_aspect_ratio=decrease:force_divisible_by=2,format=yuv420p",
 		"-c:v", "libx264", "-preset", "ultrafast", "-crf", "28", "-force_key_frames", fmt.Sprintf("expr:gte(t,n_forced*%d)", segmentSeconds),
 		"-c:a", "aac", "-b:a", "64k", "-ac", "1", "-ar", "44100",
-		"-f", "segment", "-segment_time", strconv.Itoa(segmentSeconds), "-segment_format", "mpegts", "-strftime", "1", filepath.Join(c.Dir, "%s.ts"),
+		"-f", "segment", "-segment_time", strconv.Itoa(segmentSeconds), "-segment_format", "mpegts",
+		// Without this, every segment counts its packets from zero again, which players take for damage.
+		"-individual_header_trailer", "0", "-strftime", "1", filepath.Join(c.Dir, "%s.ts"),
 		"-map", "0:v:0", "-vf", steady(motion.FPS)+fmt.Sprintf(",scale=%d:%d:force_original_aspect_ratio=decrease,format=bgr24,pad=%d:%d:-1:-1:color=%s", vision.Size, vision.Size, vision.Size, vision.Size, vision.Pad),
 		"-fps_mode", "passthrough", "-f", "rawvideo", "pipe:3")
+	c.live.begin(time.Now())
 	n := 0
 	return c.stream(ctx, args, c.readColor, motion.FrameSize, func(frame []byte) {
 		c.OnFrame(n, frame)

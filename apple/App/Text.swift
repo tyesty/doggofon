@@ -39,6 +39,9 @@ extension Color {
             let (r, g, b) = parts(t.userInterfaceStyle == .dark ? dark : light)
             return UIColor(red: r, green: g, blue: b, alpha: 1)
         })
+        #elseif os(watchOS)
+        let (r, g, b) = parts(dark) // the watch is always dark
+        return Color(.sRGB, red: r, green: g, blue: b)
         #else
         return Color(nsColor: NSColor(name: nil) { t in
             let (r, g, b) = parts(t.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? dark : light)
@@ -96,6 +99,7 @@ extension View {
 
 #endif
 
+#if !os(watchOS)
 struct PageTitle: View {
     let text: String
     var help: String?
@@ -108,6 +112,8 @@ struct PageTitle: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
+
+#endif
 
 #if os(iOS)
 extension PageTitle {
@@ -159,6 +165,7 @@ struct Notice: View {
     var body: some View { Text(text).font(.subheadline).padding(14).frame(maxWidth: .infinity, alignment: .leading).background(Color.badBack, in: .rect(cornerRadius: 14)) }
 }
 
+#if !os(watchOS)
 /// Explanations stay behind a question mark.
 struct Help: View {
     let text: String
@@ -177,3 +184,4 @@ struct Help: View {
                 .padding().frame(width: 290).fixedSize(horizontal: false, vertical: true).presentationCompactAdaptation(.popover) }
     }
 }
+#endif

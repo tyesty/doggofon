@@ -25,6 +25,7 @@ import (
 	"github.com/tyesty/doggofon/internal/auth"
 	"github.com/tyesty/doggofon/internal/camera"
 	"github.com/tyesty/doggofon/internal/media"
+	"github.com/tyesty/doggofon/internal/news"
 	"github.com/tyesty/doggofon/internal/push"
 	"github.com/tyesty/doggofon/internal/sound"
 	"github.com/tyesty/doggofon/internal/store"
@@ -95,6 +96,7 @@ func (s *Server) routes() http.Handler {
 	mux.HandleFunc("GET /api/state", func(w http.ResponseWriter, r *http.Request) { reply(w, s.state(lang(r))) })
 	mux.HandleFunc("GET /api/live", s.live)
 	mux.HandleFunc("GET /api/setup", s.setup)
+	mux.HandleFunc("GET /api/news", func(w http.ResponseWriter, r *http.Request) { reply(w, news.In(lang(r))) })
 	mux.HandleFunc("PUT /api/settings", s.setSettings)
 	mux.HandleFunc("GET /api/reactions", s.reactions)
 	mux.HandleFunc("PUT /api/reactions/{kind}", s.setReaction)
@@ -155,6 +157,9 @@ func (s *Server) routes() http.Handler {
 	mux.HandleFunc("DELETE /api/cameras/{id}", s.deleteCamera)
 	mux.HandleFunc("PUT /api/cameras/{id}/battery", s.battery)
 	mux.HandleFunc("GET /api/cameras/{id}/picture", s.picture)
+	mux.HandleFunc("GET /api/notices/{id}/picture", s.noticePicture)
+	mux.HandleFunc("GET /api/cameras/{id}/live.m3u8", s.playlist)
+	mux.HandleFunc("GET /api/cameras/{id}/live/{segment}", s.segment)
 	s.steerRoutes(mux)
 	mux.HandleFunc("GET /api/cameras/{id}/ice", s.ice)
 	mux.HandleFunc("POST /api/cameras/{id}/watch", func(w http.ResponseWriter, r *http.Request) { s.offer(w, r, false) })

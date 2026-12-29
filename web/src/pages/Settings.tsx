@@ -1,4 +1,4 @@
-import { Bell, Cctv, ChevronLeft, ChevronRight, CircleUser, Moon, Settings, Users } from 'lucide-react'
+import { Bell, Cctv, ChevronLeft, ChevronRight, CircleUser, Moon, Settings, Sparkles, Users } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
@@ -20,6 +20,7 @@ export default function SettingsPage({ setup, version }: { setup?: Setup; versio
     ['/admin', <Settings size={22} />, t('admin.title'), t('settings.admin')],
   )
   if (setup?.user) rows.push(['/account', <CircleUser size={22} />, t('nav.account'), t('settings.account')])
+  rows.push(['/news', <Sparkles size={22} />, t('news.title'), t('settings.news')])
   return (
     <>
       <h1>{t('settings.title')}</h1>

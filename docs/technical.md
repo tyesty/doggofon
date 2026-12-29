@@ -103,6 +103,16 @@ In `apple/` (XcodeGen, `xcodegen generate`; the signing team goes into `apple/Lo
 everything and can be a camera itself. The microphone is used without Apple's voice processing, which would
 remove barking. `apple/scripts/testflight.sh` uploads a build to TestFlight (`testflight.sh mac` that for the Mac). iOS stops the camera when the app is not in front; the sound goes on and Doggofon shows "No picture".
 
+The target `DoggofonWatch` is the app for the Apple Watch. watchOS has no WebRTC, so it plays the
+segments from which the clips are cut as HLS (`/api/cameras/{id}/live.m3u8`), about eight seconds
+late and without further encoding. The iPhone hands over its sign-in; after that the watch talks to
+the server by itself.
+
+Notifications about sounds and moods have a picture. The server takes it at that moment, keeps the last 50 in memory and
+sends only a random ID through Apple. On the iPhone `DoggofonNotice`, an extension of the app, gets the picture before iOS
+shows the notification; the watch app gets it itself. `DoggofonFace` holds the complications. They ask the server every
+15 minutes, as often as watchOS allows, and right away when a notification arrives or the app sees a change.
+
 The target `DoggofonMac` turns a Mac with Apple silicon into a camera (macOS 15 or newer), or into several with USB
 cameras, and does nothing else. All of them send the same sound; Doggofon counts what several cameras hear once.
 It sits in the menu bar, films on without its window and keeps the Mac awake, but not with the lid closed.

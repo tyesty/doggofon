@@ -1,0 +1,54 @@
+[
+  {
+    "version": "0.23.0",
+    "date": "2026-12-29",
+    "de": [
+      "Doggofon gibt es jetzt auch für die Apple Watch. Du siehst, wie es deinem Hund geht, kannst live zuschauen, die Kamera wechseln und die Aufzeichnung starten oder beenden.",
+      "Mitteilungen zeigen jetzt ein Bild von dem Moment, auf iPhone, iPad und Apple Watch. Ein Tipp auf der Watch führt direkt ins Livebild.",
+      "Auf dem Zifferblatt der Watch siehst du auf einen Blick, wie es deinem Hund zuletzt ging.",
+      "Was neu ist, steht jetzt hier in den Einstellungen."
+    ],
+    "en": [
+      "Doggofon now runs on the Apple Watch, too. See how your dog is doing, watch live, switch cameras, and start or stop the recording.",
+      "Notifications now show a picture of the moment, on iPhone, iPad and Apple Watch. A tap on the watch leads straight to the live picture.",
+      "The watch face tells you at a glance how your dog was doing last.",
+      "What is new now has its place here in the settings."
+    ]
+  },
+  {
+    "version": "0.22.0",
+    "date": "2026-12-29",
+    "de": [
+      "Unter dem Livebild zeigt jede Kamera ein kleines Bild. So siehst du sofort, welche du öffnen willst.",
+      "Fällt eine Kamera aus, während dein Hund allein ist, steht bei ihr „Kein Signal“.",
+      "Ist keine Kamera verbunden, sagt die Startseite das jetzt deutlich.",
+      "Kurze Aussetzer der Verbindung leeren die Startseite nicht mehr."
+    ],
+    "en": [
+      "Below the live picture, every camera shows a small picture of its own, so you see at once which one to open.",
+      "If a camera fails while your dog is alone, it says “No signal”.",
+      "Without a connected camera, the start page now says so clearly.",
+      "Short breaks in the connection no longer empty the start page."
+    ]
+  },
+  {
+    "version": "0.21.0",
+    "date": "2026-12-29",
+    "de": [
+      "Doggofon hat jetzt eine eigene Webseite: doggofon.app"
+    ],
+    "en": [
+      "Doggofon now has a website of its own, in German: doggofon.app"
+    ]
+  },
+  {
+    "version": "0.20.0",
+    "date": "2026-12-29",
+    "de": [
+      "Die erste öffentliche Version: Livebild mit Ton, ein Verlauf mit kurzen Clips, eine Bewertung, wie ruhig dein Hund war, und Mitteilungen auf iPhone und iPad."
+    ],
+    "en": [
+      "The first public version: live picture with sound, a history with short clips, a rating of how calm your dog was, and notifications on iPhone and iPad."
+    ]
+  }
+]

@@ -1,30 +1,5 @@
 import SwiftUI
 
-/// The whole time in one strip, all cameras together: calm unless something lies on it.
-struct Band: View {
-    let session: SessionDetail
-    let end: Date
-    var height: CGFloat = 34
-
-    var body: some View {
-        Canvas { g, size in
-            let span = max(1, end.timeIntervalSince(session.start))
-            let x = { (d: Date) in size.width * min(1, max(0, d.timeIntervalSince(session.start) / span)) }
-            func paint(_ g: GraphicsContext, _ list: [DoggofonEvent], _ tone: Color) {
-                for e in list { g.fill(Path(CGRect(x: x(e.start), y: 0, width: max(3, x(e.end) - x(e.start)), height: size.height)), with: .color(tone)) }
-            }
-            // A camera that joined late saw nothing before that; an empty strip would look calm.
-            for id in session.cameras.keys {
-                let first = (session.samples.filter { $0.camera == id }.map(\.at) + session.events.filter { $0.camera == id }.map(\.start)).min() ?? end
-                if first.timeIntervalSince(session.start) > 15 { g.fill(Path(CGRect(x: 0, y: 0, width: x(first), height: size.height)), with: .color(.gap)) }
-            }
-            paint(g, session.events.filter(\.gap), .gap)
-            for (tone, color) in [("motion", Color.motion), ("other", .other), ("sound", .sound)] { paint(g, session.events.filter { !$0.gap && $0.tone == tone }, color) }
-        }
-        .frame(height: height).background(Color.band).clipShape(.rect(cornerRadius: 8)).accessibilityHidden(true)
-    }
-}
-
 /// What happened, newest first, from coming home back to leaving. Sounds of the dog show a picture.
 struct Story: View {
     let session: SessionDetail

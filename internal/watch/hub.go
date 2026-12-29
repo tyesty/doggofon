@@ -95,6 +95,7 @@ type Hub struct {
 type watched struct {
 	store.Camera
 	tracker *Tracker
+	reader  *capture.Camera
 	cancel  context.CancelFunc
 	done    chan struct{}
 	// warned is set while people know that this camera is blind or deaf.
@@ -144,6 +145,8 @@ type Notice struct {
 	Kind    string
 	Camera  string
 	Session int64
+	// Picture is the ID of the camera that shows it best, "" if a picture says nothing about it.
+	Picture string
 	// Level is the battery in percent, for NoticeBattery.
 	Level int
 	// Name is what people called the state, if it is one of their own, and Calm whether it is calm.
@@ -357,6 +360,7 @@ func (h *Hub) Add(c store.Camera) {
 		},
 	}
 	h.mu.Lock()
+	cam.reader = reader
 	h.cameras[c.ID] = cam
 	h.order = append(h.order, c.ID)
 	if h.session != nil {
@@ -535,6 +539,16 @@ func (h *Hub) Picture(id string) ([]byte, error) {
 	return vision.JPEG(raw)
 }
 
+// Reader gives access to the newest segments of a camera; nil if there is no such camera.
+func (h *Hub) Reader(id string) *capture.Camera {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if c := h.cameras[id]; c != nil {
+		return c.reader
+	}
+	return nil
+}
+
 // Snapshot returns the live status and the running session, if any.
 func (h *Hub) Snapshot() ([]CameraStatus, *store.Session) {
 	h.mu.Lock()
@@ -660,7 +674,7 @@ func (h *Hub) follow(now time.Time) {
 		return
 	}
 	if kind := h.news.check(h.mood, now, h.wants); kind != "" && h.Notify != nil {
-		h.Notify(Notice{Kind: kind, Session: h.session.ID, Name: h.mood.Name, Calm: h.mood.Calm})
+		h.Notify(Notice{Kind: kind, Session: h.session.ID, Picture: h.focus.camera, Name: h.mood.Name, Calm: h.mood.Calm})
 	}
 	loud := sound.IsDog(h.mood.Kind) || h.mood.Kind == MoodUnknown || IsOwn(h.mood.Kind) && !h.mood.Calm
 	pause := followPause
@@ -709,9 +723,17 @@ func (h *Hub) notify(kind string, c *watched) {
 	if sound.IsDog(kind) || kind == NoticeLost {
 		h.news.told = kind
 	}
-	if h.Notify != nil {
-		h.Notify(Notice{Kind: kind, Camera: c.Name, Session: h.session.ID})
+	if h.Notify == nil {
+		return
 	}
+	n := Notice{Kind: kind, Camera: c.Name, Session: h.session.ID}
+	if _, heard := sound.Find(kind); heard {
+		n.Picture = h.focus.camera // another camera may see what this one only hears
+		if c.tracker.Status(time.Now()).Picture {
+			n.Picture = c.ID
+		}
+	}
+	h.Notify(n)
 }
 
 // expire deletes old clips; those of labelled events stay.
