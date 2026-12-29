@@ -2,9 +2,14 @@
 
 What is new in each version, and what to watch out for when updating. The release takes its text from here.
 
-## Unreleased
+## 0.21.0
 
 - The installation guide now uses Docker Compose, with a quick run for a first look and a list of all settings. The script is still there
+- Doggofon has a website, https://doggofon.app (in German)
+- The name next to the logo has letters of its own, in the web interface and in the app for iPhone and iPad
+- With the new app, new servers set up their notifications at `push.doggofon.app`. Nothing changes for servers that already send them
+
+**Coming from 0.20.0:** nothing to do besides the update.
 
 ## 0.20.0
 
