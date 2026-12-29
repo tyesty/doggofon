@@ -111,9 +111,10 @@ The sound comes from the microphone chosen in the system settings.
 ## Container image
 
 `deploy/` has what somebody needs to run Doggofon on a computer of their own: the script that sets it up, the compose file and
-its settings, and two guides. The script downloads the compose file from the main branch, so that one always has to fit the published image.
+its settings, and two guides. The script downloads itself and the compose file from the newest release on GitHub, so both always fit the image.
 
-GitHub builds the image for it, `ghcr.io/tyesty/doggofon`, for Intel/AMD and ARM: pushing a tag such as `v0.20.0` is a release.
+GitHub builds the image for it, `ghcr.io/tyesty/doggofon`, for Intel/AMD and ARM: pushing a tag such as `v0.21.0` is a release, with the
+text from `CHANGELOG.md` and the two files from `deploy/`. [CONTRIBUTING.md](../CONTRIBUTING.md) has the steps.
 The same workflow (`.github/workflows/release.yml`) can be started by hand to build and check everything without publishing.
 This image is without ThroughTek's library for Furbo cameras, which may not be passed on (see `NOTICE`).
 

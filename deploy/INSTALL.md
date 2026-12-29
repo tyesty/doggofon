@@ -47,7 +47,7 @@ mkdir doggofon && cd doggofon
 ```
 
 ```bash
-curl -fsSLO https://raw.githubusercontent.com/tyesty/doggofon/main/deploy/doggofon.sh
+curl -fsSLO https://github.com/tyesty/doggofon/releases/latest/download/doggofon.sh
 ```
 
 ```bash
