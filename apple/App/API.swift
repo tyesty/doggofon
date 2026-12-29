@@ -18,6 +18,8 @@ struct Camera: Codable, Identifiable, Equatable, Sendable {
     let steer: Steering?
     /// The camera can give a treat; missing on an older server.
     let treat: Bool?
+    /// It delivered in this session and now gives nothing any more; missing on an older server.
+    let lost: Bool?
 
     struct Steering: Codable, Equatable, Sendable {
         let places, follow: Bool
@@ -566,6 +568,8 @@ struct API: Sendable {
     func signOut() async throws { try await send(request("auth/logout", "POST")) }
 
     /// Loads a clip into a temporary file, because the player cannot send the token.
+    /// What a camera sees now, small.
+    func picture(camera: String) async throws -> Data { try await send(request("api/cameras/\(camera)/picture")) }
     func still(session: Int64, event: Int64) async throws -> Data { try await send(request("api/sessions/\(session)/clips/\(event)/still")) }
 
     func clip(session: Int64, event: Int64) async throws -> URL {

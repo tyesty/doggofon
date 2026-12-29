@@ -3,6 +3,7 @@ import { ChevronRight, DoorClosed, DoorOpen } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
 import { Band } from '../components/Band'
+import { Headline } from '../components/Headline'
 import { Live } from '../components/Live'
 import { PlayVoice } from '../components/Soothing'
 import { ErrorNote } from '../components/ui'
@@ -72,7 +73,8 @@ export default function Home({ state }: { state: State | null }) {
   return (
     <div className="now">
       <section className="hero">
-        <h1>{s ? state.mood.text : t('home.together')}</h1>
+        <Headline>{s ? state.mood.text : t('home.together')}</Headline>
+        {!s && <p>{t('home.togetherText')}</p>}
         {s && <p>{t('home.sinceMood', { time: duration((Date.parse(state.now) - Date.parse(state.mood.since)) / 1000) })}, {t('home.aloneSince', { time: clock(s.start) })}</p>}
         {s && s.target > 0 && <p>{passed < s.target ? t('training.left', { goal: duration(s.target), time: duration(s.target - passed) }) : t('training.done', { goal: duration(s.target) })}</p>}
       </section>

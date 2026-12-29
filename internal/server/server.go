@@ -154,6 +154,7 @@ func (s *Server) routes() http.Handler {
 	mux.HandleFunc("PUT /api/cameras/{id}", s.renameCamera)
 	mux.HandleFunc("DELETE /api/cameras/{id}", s.deleteCamera)
 	mux.HandleFunc("PUT /api/cameras/{id}/battery", s.battery)
+	mux.HandleFunc("GET /api/cameras/{id}/picture", s.picture)
 	s.steerRoutes(mux)
 	mux.HandleFunc("GET /api/cameras/{id}/ice", s.ice)
 	mux.HandleFunc("POST /api/cameras/{id}/watch", func(w http.ResponseWriter, r *http.Request) { s.offer(w, r, false) })

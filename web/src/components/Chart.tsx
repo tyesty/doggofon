@@ -59,7 +59,7 @@ export function Chart({ title, help, points: all, weeks: allWeeks, value, share,
       <p className="key">
         <span><i />{t('progress.one')}</span>
         {open && points.some(open.is) && <span><i className="open" />{open.label}</span>}
-        {weeks.length > 1 && <span><i className="line" />{t('progress.week')}</span>}
+        {weeks.length > 1 && <span><i className="week" />{t('progress.week')}</span>}
       </p>
     </section>
   )

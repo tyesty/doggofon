@@ -7,7 +7,7 @@ final class Model {
     static let shared = Model()
 
     private(set) var credentials = Model.testCredentials ?? Keychain.load()
-    /// nil while Doggofon cannot be reached, so nothing outdated is ever shown as current.
+    /// nil when it is older than `grace`, so nothing outdated is ever shown as current.
     private(set) var state: LiveState?
     private(set) var failure: DoggofonError?
     var tab = Tab.home
@@ -36,6 +36,9 @@ final class Model {
         return nil
     }
 
+    /// How long the connection may be gone before anybody hears of it.
+    private static let grace: TimeInterval = 10
+
     @ObservationIgnored private var listener: Task<Void, Never>?
 
     func connect() {
@@ -47,17 +50,18 @@ final class Model {
         // Whoever signs in again finds the address already entered.
         UserDefaults.standard.set(api.credentials.server.absoluteString, forKey: "server")
         listener = Task {
+            var since = Date.now
             while !Task.isCancelled {
                 do {
-                    for try await s in api.live() { Texts.dog = s.dog; state = s; failure = nil; sync(s) }
+                    for try await s in api.live() { Texts.dog = s.dog; state = s; failure = nil; since = .now; sync(s) }
                 } catch let e as DoggofonError where e.code == "login_required" {
                     forget()
                     return
                 } catch {}
                 if Task.isCancelled { return }
-                state = nil
-                failure = DoggofonError(code: "offline")
-                try? await Task.sleep(for: .seconds(2))
+                let down = Date.now.timeIntervalSince(since) > Self.grace
+                if down { state = nil; failure = DoggofonError(code: "offline") }
+                try? await Task.sleep(for: .seconds(down ? 2 : 0.5))
             }
         }
     }

@@ -116,6 +116,9 @@ type watched struct {
 	treater camera.Treater
 	// treated is when it gave the last one.
 	treated time.Time
+	// latest is a recent small picture for people, from latestAt.
+	latest   []byte
+	latestAt time.Time
 	steering
 }
 
@@ -182,6 +185,8 @@ type CameraStatus struct {
 	Steer *Steering `json:"steer"`
 	// Treat tells whether the camera can give a treat.
 	Treat bool `json:"treat"`
+	// Lost tells that the camera delivered in this session and now gives nothing any more.
+	Lost bool `json:"lost"`
 	Status
 }
 
@@ -315,6 +320,9 @@ func (h *Hub) Add(c store.Camera) {
 		OnPicture: func(n int, picture []byte) {
 			h.mu.Lock()
 			now := time.Now()
+			if now.Sub(cam.latestAt) >= latestEvery {
+				cam.latest, cam.latestAt = append(cam.latest[:0], picture...), now
+			}
 			// The records need one look a second, following the dog needs every one.
 			often := h.attentive(cam, now) || h.chasing(cam) && now.Sub(moved) < attentiveFor
 			kind, _ := cam.tracker.heard()
@@ -508,6 +516,25 @@ func (h *Hub) Refresh() {
 	h.sent = Mood{}
 }
 
+const (
+	// latestEvery is how often a camera keeps a picture for people, latestFor how long it is shown.
+	latestEvery = 2 * time.Second
+	latestFor   = 10 * time.Second
+)
+
+// Picture is a small picture of what a camera sees now, as JPEG, or nil if it sees nothing.
+func (h *Hub) Picture(id string) ([]byte, error) {
+	h.mu.Lock()
+	c := h.cameras[id]
+	if c == nil || time.Since(c.latestAt) > latestFor {
+		h.mu.Unlock()
+		return nil, nil
+	}
+	raw := slices.Clone(c.latest)
+	h.mu.Unlock()
+	return vision.JPEG(raw)
+}
+
 // Snapshot returns the live status and the running session, if any.
 func (h *Hub) Snapshot() ([]CameraStatus, *store.Session) {
 	h.mu.Lock()
@@ -516,7 +543,9 @@ func (h *Hub) Snapshot() ([]CameraStatus, *store.Session) {
 	list := make([]CameraStatus, 0, len(h.order))
 	for _, id := range h.order {
 		c := h.cameras[id]
-		list = append(list, CameraStatus{c.ID, c.Name, c.Kind, len(c.speakers) > 0, c.batteryNow(now), c.steerNow(), c.treater != nil, c.tracker.Status(now)})
+		live := c.tracker.Status(now)
+		lost := h.session != nil && c.counts && !live.Picture && !live.Sound
+		list = append(list, CameraStatus{c.ID, c.Name, c.Kind, len(c.speakers) > 0, c.batteryNow(now), c.steerNow(), c.treater != nil, lost, live})
 	}
 	if h.session == nil {
 		return list, nil

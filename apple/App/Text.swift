@@ -119,6 +119,20 @@ extension PageTitle {
 
 #endif
 
+/// As wide as its content, up to a limit. A bar drops what is too wide for it, and some dogs have long names.
+private struct AtMost: Layout {
+    let width: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let full = subviews[0].sizeThatFits(.unspecified)
+        return CGSize(width: min(full.width, width), height: full.height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews[0].place(at: CGPoint(x: bounds.minX, y: bounds.midY), anchor: .leading, proposal: ProposedViewSize(bounds.size))
+    }
+}
+
 private struct LogoMark: View {
     @Environment(\.colorScheme) private var scheme
     /// Draws the line below the name again as soon as the server has said what the dog is called.
@@ -132,7 +146,7 @@ private struct LogoMark: View {
             // The name has letters of its own, which nothing else uses. Together they are as tall as the dog beside them.
             VStack(alignment: .leading, spacing: -2) {
                 Text("Doggofon").font(.custom("Grandstander-ExtraBold", fixedSize: 25)).foregroundStyle(Color.ink)
-                Text(L("app.tagline")).font(.system(size: 14, weight: .semibold, design: .rounded)).foregroundStyle(Color.quiet).id(dog)
+                AtMost(width: 185) { Text(L("app.tagline")).font(.system(size: 14, weight: .semibold, design: .rounded)).lineLimit(1).minimumScaleFactor(0.8).foregroundStyle(Color.quiet).id(dog) }
             }
             .fixedSize().offset(y: 1.5)
         }

@@ -45,18 +45,18 @@ button:disabled { opacity: 0.5; cursor: default; }
 
 .shell { max-width: 1160px; margin: 0 auto; padding: env(safe-area-inset-top) 16px calc(24px + env(safe-area-inset-bottom)); }
 header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 12px; padding: 12px 0; background: var(--bg); }
-header img { border-radius: 9px; }
+header img { flex: none; border-radius: 9px; }
 /* The picture has room above the dog and none below. Only on dark, where its light plate shows, is the plate the shape to align with. */
 @media (prefers-color-scheme: light) { header img { transform: translateY(-3px); } }
 .logo { width: 180px; height: auto; }
 .splash { display: grid; place-content: center; min-height: 100dvh; }
 @media (prefers-color-scheme: dark) { .logo { width: 220px; padding: 24px; border-radius: 40px; background: #f7f3eb; } }
 /* Name and tagline are one mark, as tall together as the dog beside them. The name has letters of its own, which nothing else uses. */
-.home { display: flex; align-items: center; gap: 12px; margin-right: auto; border-radius: 12px; color: inherit; text-decoration: none; }
-.home > div { display: grid; gap: 5px; position: relative; top: 1.6px; font-family: 'Nunito Variable', system-ui, sans-serif; }
+.home { display: flex; align-items: center; gap: 12px; min-width: 0; margin-right: auto; border-radius: 12px; color: inherit; text-decoration: none; }
+.home > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; min-width: 0; position: relative; top: 1.6px; font-family: 'Nunito Variable', system-ui, sans-serif; }
 .home > div strong { font-family: 'Grandstander Variable', system-ui, sans-serif; font-size: 1.6rem; font-weight: 800; line-height: 0.8; letter-spacing: 0.01em; margin-left: -1px; }
-.home > div span { color: var(--quiet); font-size: 0.92rem; font-weight: 650; line-height: 1; white-space: nowrap; }
-nav, .tools { display: flex; gap: 4px; }
+.home > div span { color: var(--quiet); font-size: 0.92rem; font-weight: 650; line-height: 1.3; margin: -0.15em 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+nav, .tools { display: flex; flex: none; gap: 4px; }
 nav a, .tools a { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 12px; color: var(--quiet); font-weight: 600; text-decoration: none; }
 nav a.active, .tools a.active { color: var(--ink); background: var(--press); }
 .page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding-top: 8px; }
@@ -71,11 +71,15 @@ nav a.active, .tools a.active { color: var(--ink); background: var(--press); }
 
 .now { display: grid; gap: 20px; padding-top: 8px; }
 .now > * { min-width: 0; }
-.hero h1 { font-size: clamp(2.5rem, 11vw, 3.4rem); line-height: 1.05; letter-spacing: -0.03em; }
-.hero p { margin-top: 6px; color: var(--quiet); font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.hero { min-width: 0; }
+.hero h1 { overflow-wrap: anywhere; font-size: clamp(1.6rem, 7.6vw, 2.1rem); line-height: 1.1; letter-spacing: -0.02em; }
+.hero p { margin-top: 4px; color: var(--quiet); font-size: 1.05rem; font-variant-numeric: tabular-nums; }
 .live, .act { display: grid; gap: 14px; align-content: start; }
 .live .video, .poster { width: 100%; max-height: 64dvh; border-radius: 26px; }
 .poster { flex-direction: column; aspect-ratio: 16 / 9; border: 0; font-size: 1.05rem; }
+.poster.missing { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 20px; text-align: center; background: var(--press); }
+.poster.missing svg { color: var(--quiet); }
+.poster.missing strong { font-size: 1.25rem; }
 .sofar { display: grid; gap: 8px; color: inherit; text-decoration: none; font-variant-numeric: tabular-nums; }
 .sofar .grow { text-align: center; }
 .duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
@@ -182,7 +186,7 @@ nav a.active, .tools a.active { color: var(--ink); background: var(--press); }
 .key span { display: flex; align-items: center; gap: 7px; }
 .key i { width: 11px; height: 11px; border-radius: 50%; background: var(--calm); }
 .key i.open { background: none; border: 2.5px solid var(--calm); }
-.key i.line { width: 18px; height: 2px; border-radius: 1px; }
+.key i.week { width: 18px; height: 2px; border-radius: 1px; }
 .bars { display: grid; gap: 12px; }
 .bars li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; list-style: none; }
 .bars div { grid-column: 1 / -1; height: 8px; border-radius: 4px; background: var(--press); }
@@ -292,6 +296,31 @@ div.range button.on, div.range button.on:hover:not(:disabled) { border-color: va
 .zoom { position: absolute; left: 8px; bottom: 8px; display: flex; gap: 8px; }
 .zoom.beside { left: 60px; }
 .zoom .over { position: static; }
+/* On narrow displays the row goes on beyond the edge and can be swiped. */
+.live { min-width: 0; }
+.cameras { display: flex; gap: 8px; margin: 0 -16px; padding: 3px 16px; overflow-x: auto; scrollbar-width: none; scroll-padding: 16px; }
+.cameras > button { flex: none; width: 136px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; padding: 5px 5px 9px; border-radius: 16px; text-align: left; }
+.cameras > .on, .cameras > .on:hover:not(:disabled) { border-color: var(--main); background: var(--press); box-shadow: inset 0 0 0 1px var(--main); }
+.cameras .small { position: relative; display: grid; place-items: center; aspect-ratio: 16 / 10; margin-bottom: 6px; border-radius: 11px; overflow: hidden; background: var(--bg); color: var(--quiet); }
+.cameras img { position: absolute; width: 100%; height: 100%; object-fit: cover; }
+.cameras strong, .cameras .state { padding: 0 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cameras strong { font-size: 0.95rem; font-weight: 650; }
+.cameras .state { color: var(--quiet); font-size: 0.84rem; font-weight: 400; }
+.cameras .dot { width: 9px; height: 9px; margin-right: 6px; }
+.cameras .check { position: absolute; left: 5px; top: 5px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--main); color: var(--on-main); }
+.cameras .battery { position: absolute; right: 5px; bottom: 5px; padding: 1px 7px; border-radius: 99px; font-size: 0.78rem; }
+.cameras .battery:not(.low) { background: #000a; color: #fff; }
+.only { display: flex; align-items: center; gap: 8px; color: var(--quiet); }
+.only strong { color: var(--ink); }
+.away button { min-height: 44px; margin: -6px 0; padding: 0; border: 0; background: none; color: var(--quiet); font-weight: 500; }
+.away button:hover:not(:disabled) { background: none; color: var(--ink); }
+.away [aria-expanded='true'] svg { transform: rotate(180deg); }
+.away ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 2px 20px; margin-top: 8px; padding: 10px 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); list-style: none; }
+.away li { display: flex; align-items: center; gap: 10px; min-height: 36px; overflow-wrap: anywhere; }
+@media (min-width: 901px) {
+  .cameras { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); margin: 0; padding: 0; overflow: visible; }
+  .cameras > button { width: auto; }
+}
 .tiles { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .tiles.many { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .tiles button { position: relative; display: block; min-height: 0; padding: 0; border: 0; border-radius: 18px; overflow: hidden; background: none; }

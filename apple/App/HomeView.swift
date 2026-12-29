@@ -40,10 +40,11 @@ struct HomeView: View {
         if s.cameras.isEmpty {
             ContentUnavailableView(L("home.noCameras"), systemImage: "video.slash", description: Text(L("home.noCamerasText")))
         } else {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(s.session == nil ? L("home.together") : s.mood.text).font(.system(size: 46, weight: .heavy, design: .rounded)).minimumScaleFactor(0.6).lineLimit(2)
+            VStack(alignment: .leading, spacing: 4) {
+                Headline(text: s.session == nil ? L("home.together") : s.mood.text)
+                if s.session == nil { Text(L("home.togetherText")).foregroundStyle(Color.quiet) }
                 if let run = s.session {
-                    Text("\(L("home.sinceMood", duration(Int(s.now.timeIntervalSince(s.mood.since))))), \(L("home.aloneSince", clock(run.start)))").font(.title3).foregroundStyle(Color.quiet).monospacedDigit()
+                    Text("\(L("home.sinceMood", duration(Int(s.now.timeIntervalSince(s.mood.since))))), \(L("home.aloneSince", clock(run.start)))").font(.body).foregroundStyle(Color.quiet).monospacedDigit()
                     if run.target > 0 {
                         let left = run.target - Int(s.now.timeIntervalSince(run.start))
                         Text(left > 0 ? L("training.left", duration(left), duration(run.target)) : L("training.done", duration(run.target))).foregroundStyle(Color.quiet).monospacedDigit()
@@ -93,6 +94,21 @@ struct HomeView: View {
     }
 }
 
+/// Gets smaller until it fits on one line. Only what is still too long then takes a second one.
+private struct Headline: View {
+    let text: String
+    @ScaledMetric(relativeTo: .largeTitle) private var full: CGFloat = 32
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            ForEach([1, 0.94, 0.88, 0.82, 0.76, 0.7], id: \.self) { line($0).lineLimit(1).fixedSize() }
+            line(0.8).fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func line(_ share: CGFloat) -> some View { Text(text).font(.system(size: full * share, weight: .heavy, design: .rounded)) }
+}
+
 /// The running time in one strip.
 private struct SoFar: View {
     @Environment(Model.self) private var model
@@ -126,9 +142,12 @@ private struct SoFar: View {
 }
 
 extension Camera {
+    /// Nothing comes from it at all.
+    var off: Bool { !picture && !sound }
+
     /// What it notices right now, in words and color.
     @MainActor var status: (String, Color) {
-        if !picture, !sound { return (L("status.unknown"), .gap) }
+        if off { return (L(lost == true ? "status.lost" : "status.unknown"), .gap) }
         if !heard.isEmpty { return (heardName, .sound) }
         if !picture { return (L("status.blind"), .gap) }
         if !sound { return (L("status.deaf"), .gap) }
@@ -139,6 +158,8 @@ extension Camera {
 /// How full a filming device is; nothing for cameras that do not say it.
 struct BatteryLabel: View {
     let camera: Camera
+    /// Small and on a plate of its own, to lie on a picture.
+    var onPicture = false
 
     var body: some View {
         if let b = camera.battery {
@@ -146,8 +167,8 @@ struct BatteryLabel: View {
                 Image(systemName: b.charging ? "battery.100percent.bolt" : "battery.\(b.level > 87 ? 100 : b.level > 62 ? 75 : b.level > 37 ? 50 : b.level > 12 ? 25 : 0)percent")
                 Text("\(b.level) %").monospacedDigit()
             }
-            .font(.subheadline.weight(b.low ? .semibold : .regular)).foregroundStyle(b.low ? Color.ink : .quiet).fixedSize()
-            .padding(.horizontal, b.low ? 8 : 0).padding(.vertical, b.low ? 2 : 0).background(b.low ? Color.badBack : .clear, in: .capsule)
+            .font((onPicture ? Font.caption2 : .subheadline).weight(b.low || onPicture ? .semibold : .regular)).foregroundStyle(b.low ? Color.ink : onPicture ? .white : .quiet).fixedSize()
+            .padding(.horizontal, onPicture ? 6 : b.low ? 8 : 0).padding(.vertical, b.low || onPicture ? 2 : 0).background(b.low ? Color.badBack : onPicture ? .black.opacity(0.65) : .clear, in: .capsule)
             .accessibilityElement(children: .ignore).accessibilityLabel(L(b.charging ? "status.charging" : b.low ? "status.batteryLow" : "status.battery", "\(b.level) %"))
         }
     }

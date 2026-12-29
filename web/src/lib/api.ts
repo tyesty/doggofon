@@ -21,6 +21,8 @@ export type Camera = {
   steer: { places: boolean; follow: boolean; testUntil?: string } | null
   /** The camera can give a treat. */
   treat: boolean
+  /** It delivered in this session and now gives nothing any more. */
+  lost: boolean
   heard: string
   heardName: string
   otherNames: string[]
@@ -100,35 +102,57 @@ export async function api<T>(method: string, path: string, body?: unknown): Prom
   return r.status === 204 ? (undefined as T) : r.json()
 }
 
-/** Live state; null while Doggofon cannot be reached, so nothing outdated is ever shown as current. */
+/** How long the connection may be gone before anybody hears of it. */
+const GRACE = 10_000
+
+/** Live state; null when it is older than GRACE, so nothing outdated is ever shown as current. */
 export function useLive(): { state: State | null; failed: boolean } {
   const [state, setState] = useState<State | null>(null)
   const [failed, setFailed] = useState(false)
   useEffect(() => {
-    let source: EventSource
+    let source: EventSource | undefined
     let timer: ReturnType<typeof setTimeout>
+    let seen = 0
+    // Since when it should work: the last message, or the moment somebody looks again.
+    let since = 0
     const lost = () => {
-      setState(null)
-      setFailed(true)
-      source.close()
+      source?.close()
       clearTimeout(timer)
-      timer = setTimeout(open, 2000)
+      if (Date.now() - seen > GRACE) setState(null)
+      const down = Date.now() - since > GRACE
+      if (down) setFailed(true)
+      timer = setTimeout(open, down ? 2000 : 500)
     }
     const open = () => {
+      source?.close()
+      clearTimeout(timer)
       source = new EventSource('/api/live')
       timer = setTimeout(lost, 6000)
       source.onmessage = (m) => {
         clearTimeout(timer)
         timer = setTimeout(lost, 6000)
+        seen = since = Date.now()
         setState(JSON.parse(m.data))
         setFailed(false)
       }
       source.onerror = lost
     }
+    // A computer that slept or a page from the background has lost its connection, which says nothing about Doggofon.
+    const wake = () => {
+      if (document.hidden || Date.now() - seen < 3000) return
+      if (Date.now() - seen > GRACE) setState(null)
+      if (seen) since = Date.now()
+      setFailed(false)
+      open()
+    }
     open()
+    document.addEventListener('visibilitychange', wake)
+    window.addEventListener('online', wake)
     return () => {
+      document.removeEventListener('visibilitychange', wake)
+      window.removeEventListener('online', wake)
       clearTimeout(timer)
-      source.close()
+      source?.close()
     }
   }, [])
   return { state, failed }

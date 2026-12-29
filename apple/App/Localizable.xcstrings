@@ -1775,13 +1775,30 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jemand ist zuhause"
+            "value": "Doggofon macht Pause"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Somebody is home"
+            "value": "Doggofon is paused"
+          }
+        }
+      }
+    },
+    "home.togetherText": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gerade wird nichts aufgezeichnet."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing is being recorded right now."
           }
         }
       }
@@ -3928,6 +3945,23 @@
         }
       }
     },
+    "session.withoutClip": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ohne Aufnahme"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no recording"
+          }
+        }
+      }
+    },
     "session.noEvents": {
       "extractionState": "manual",
       "localizations": {
@@ -5543,6 +5577,23 @@
         }
       }
     },
+    "status.allAway": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ Kameras ansehen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show %@ cameras"
+          }
+        }
+      }
+    },
     "status.auto": {
       "extractionState": "manual",
       "localizations": {
@@ -5556,6 +5607,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Automatic"
+          }
+        }
+      }
+    },
+    "status.autoText": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "wählt für dich"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "picks for you"
+          }
+        }
+      }
+    },
+    "status.away": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ weitere nicht verbunden"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ more not connected"
           }
         }
       }
@@ -5696,6 +5781,23 @@
         }
       }
     },
+    "status.gridText": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nebeneinander"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "side by side"
+          }
+        }
+      }
+    },
     "status.gridEmpty": {
       "extractionState": "manual",
       "localizations": {
@@ -5760,6 +5862,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sound on"
+          }
+        }
+      }
+    },
+    "status.lost": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Signal"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No signal"
           }
         }
       }
@@ -5855,13 +5974,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kein Signal"
+            "value": "Nicht verbunden"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No signal"
+            "value": "Not connected"
           }
         }
       }
@@ -6984,6 +7103,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dog"
+          }
+        }
+      }
+    },
+    "status.noneConnected": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Kamera verbunden"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No camera connected"
+          }
+        }
+      }
+    },
+    "status.noneConnectedText": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sobald eine Kamera verbunden ist, siehst du hier ihr Bild."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "As soon as a camera is connected, you see its picture here."
+          }
+        }
+      }
+    },
+    "status.notConnected": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ist nicht verbunden"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is not connected"
+          }
+        }
+      }
+    },
+    "status.soundOnly": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur Ton, kein Bild"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only sound, no picture"
           }
         }
       }
