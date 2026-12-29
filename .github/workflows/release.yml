@@ -1,6 +1,6 @@
 name: Release
 
-# A version tag such as v0.20.0 publishes the image for other people. Test versions (v0.20.0-test1) do not match.
+# A version tag such as v0.21.0 publishes the image for other people and the release on GitHub. Test versions (v0.20.0-test1) do not match.
 # Started by hand, everything is built and tried out, but nothing is published.
 on:
   push:
@@ -37,7 +37,7 @@ jobs:
           app=$(sed -n 's/^ *MARKETING_VERSION: "\([0-9.]*\)"$/\1/p' apple/project.yml)
           test -n "$app"
           version=dev
-          if [ "$GITHUB_REF_TYPE" = tag ]; then version=${GITHUB_REF_NAME#v}; fi
+          if [ "$GITHUB_REF_TYPE" = tag ]; then version=${GITHUB_REF_NAME#v}; ./scripts/notes.sh "$version"; fi
           echo "APP_VERSION=$app" >> "$GITHUB_ENV"
           echo "VERSION=$version" >> "$GITHUB_ENV"
       - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
@@ -86,8 +86,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
+      contents: write
       packages: write
     steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           path: digests
@@ -104,3 +106,10 @@ jobs:
         run: |
           test "$(ls | wc -l)" = 2
           docker buildx imagetools create -t "$IMAGE:${GITHUB_REF_NAME#v}" -t "$IMAGE:latest" $(printf "$IMAGE@sha256:%s " *)
+      # The setup script loads both files from the newest release.
+      - name: Release with notes
+        run: |
+          ./scripts/notes.sh "${GITHUB_REF_NAME#v}" > notes.md
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "Doggofon ${GITHUB_REF_NAME#v}" --notes-file notes.md deploy/doggofon.sh deploy/compose.yaml
+        env:
+          GH_TOKEN: ${{ github.token }}

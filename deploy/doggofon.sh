@@ -4,7 +4,7 @@
 #   bash doggofon.sh help     shows what else it can do
 set -euo pipefail
 cd "$(dirname "$0")"
-source=${DOGGOFON_SOURCE:-https://raw.githubusercontent.com/tyesty/doggofon/main/deploy}
+source=${DOGGOFON_SOURCE:-https://github.com/tyesty/doggofon/releases/latest/download}
 export COMPOSE_PROGRESS=${COMPOSE_PROGRESS:-quiet}
 
 if [ -t 1 ]; then bold=$'\e[1m' red=$'\e[31m' green=$'\e[32m' yellow=$'\e[33m' off=$'\e[0m'; else bold='' red='' green='' yellow='' off=''; fi
