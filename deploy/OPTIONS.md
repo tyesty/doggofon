@@ -2,7 +2,7 @@
 
 Most people do not need this page. The [installation guide](INSTALL.md) is enough.
 
-Settings are in the file `.env` in your folder `doggofon`, one per line. Put passwords in single quotes, as in `NAME='pa$$word'`. After a change, run `bash doggofon.sh start`.
+Settings are in the file `.env` in your folder `doggofon`, one per line. Put passwords in single quotes, as in `NAME='pa$$word'`. After a change, run `docker compose up -d`.
 
 ## Without open ports
 
@@ -11,11 +11,11 @@ If you cannot or do not want to open ports in the router, there are two ways:
 - **A tunnel**, for example [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/). You need a Cloudflare account and a domain there. Send the address to `http://` and the IP address of your computer with port `8470`. All pages and recordings then pass through Cloudflare.
 - **A VPN** to your home, for example WireGuard, which many routers have built in. Then Doggofon only works while the VPN is on, and you still need a reverse proxy with a certificate for your address.
 
-In both cases, answer the third question of the script with no.
+In both cases, set `COMPOSE_PROFILES=` and `DOGGOFON_BIND=0.0.0.0` in `.env`.
 
 ## With your own reverse proxy
 
-Answer the third question of the script with no. In your reverse proxy, such as Nginx Proxy Manager or Traefik, send the address to `http://` and the IP address of your computer with port `8470`. Port 8470 itself does not belong on the internet, because it has no encryption. If the reverse proxy runs on the same computer, not in Docker, `DOGGOFON_BIND=127.0.0.1` closes it for all others.
+Set `COMPOSE_PROFILES=` and `DOGGOFON_BIND=0.0.0.0` in `.env`. In your reverse proxy, such as Nginx Proxy Manager or Traefik, send the address to `http://` and the IP address of your computer with port `8470`. Port 8470 itself does not belong on the internet, because it has no encryption. If the reverse proxy runs on the same computer, not in Docker, `DOGGOFON_BIND=127.0.0.1` closes it for all others. If it runs in Docker, there is [a file for that](COMPOSE.md#with-your-own-reverse-proxy).
 
 If another program uses port 8470, choose another one with `DOGGOFON_PORT=8480`.
 
@@ -85,6 +85,28 @@ The same works for accounts and history with `DOGGOFON_DATA_FOLDER`. That one be
 
 Doggofon deletes videos without a label after 30 days. `DOGGOFON_KEEP_DAYS=14` makes that sooner. To delete everything at once, open Settings, Administration in the browser and choose "Delete all recordings".
 
-## Without the script
+## With a script
 
-The script only writes two files and starts Docker Compose. [Doggofon with Docker Compose](COMPOSE.md) shows how to do that yourself, and explains all settings.
+If you would rather answer questions than write files, a script does steps 3 to 5 of the [installation guide](INSTALL.md) for you. It asks for the address, the IP address and whether Doggofon shall take care of HTTPS, writes the two files, starts Doggofon and checks the connection.
+
+```bash
+mkdir doggofon && cd doggofon
+```
+
+```bash
+curl -fsSLO https://github.com/tyesty/doggofon/releases/latest/download/doggofon.sh
+```
+
+```bash
+bash doggofon.sh
+```
+
+It also helps later, and in a folder that you set up yourself, if you download it there:
+
+| What you want | Command |
+|---|---|
+| Find out what is wrong | `bash doggofon.sh check` |
+| Get the newest version, with a safety copy first | `bash doggofon.sh update` |
+| Save everything, including the videos | `bash doggofon.sh backup` |
+| Get a backup of the script back | `bash doggofon.sh restore` |
+| See everything it can do | `bash doggofon.sh help` |

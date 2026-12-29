@@ -4,7 +4,7 @@ What is new in each version, and what to watch out for when updating. The releas
 
 ## Unreleased
 
-- A guide for Docker Compose, with a quick run and all settings
+- The installation guide now uses Docker Compose, with a quick run for a first look and a list of all settings. The script is still there
 
 ## 0.20.0
 
