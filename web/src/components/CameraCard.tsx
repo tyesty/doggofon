@@ -6,7 +6,7 @@ import { watch } from '../lib/webrtc'
 import { useZoom } from '../lib/zoom'
 
 export function headline(c: Camera) {
-  if (!c.picture && !c.sound) return { text: 'status.unknown', tone: 'gap' }
+  if (!c.picture && !c.sound) return { text: c.lost ? 'status.lost' : 'status.unknown', tone: 'gap' }
   if (c.heard) return { text: c.heardName, tone: 'sound' }
   if (!c.picture) return { text: 'status.blind', tone: 'gap' }
   if (c.activity === 'moving' || c.activity === 'motion') return { text: `status.${c.activity}`, tone: 'motion' }

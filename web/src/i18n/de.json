@@ -98,6 +98,7 @@
     "resting": "Ruht",
     "moving": "Läuft herum",
     "unknown": "Nicht verbunden",
+    "lost": "Kein Signal",
     "noneConnected": "Keine Kamera verbunden",
     "noneConnectedText": "Sobald eine Kamera verbunden ist, siehst du hier ihr Bild.",
     "notConnected": "{{name}} ist nicht verbunden",

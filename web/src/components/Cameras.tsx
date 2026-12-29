@@ -1,4 +1,4 @@
-import { Camera as Symbol, Check, ChevronDown, LayoutGrid, Sparkles } from 'lucide-react'
+import { Camera as Symbol, Check, ChevronDown, LayoutGrid, Sparkles, VideoOff } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Camera } from '../lib/api'
@@ -62,7 +62,7 @@ export function Cameras({ cameras, view: v, pictures }: { cameras: Camera[]; vie
             const on = grid ? v.tiles.includes(c) : c.id === v.view
             return (
               <Choice key={c.id} on={on} name={c.name} onClick={() => (grid ? v.toggle(c.id) : v.pick(c.id))} picture={<>
-                {pictures && c.picture ? <Small id={c.id} tick={tick} /> : <Symbol size={24} aria-hidden />}
+                {pictures && c.picture ? <Small id={c.id} tick={tick} /> : c.lost ? <VideoOff size={24} aria-hidden /> : <Symbol size={24} aria-hidden />}
                 {grid && on && <span className="check"><Check size={14} aria-hidden /></span>}
                 <Battery camera={c} />
               </>}>{state(c)}</Choice>

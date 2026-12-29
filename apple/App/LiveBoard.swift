@@ -97,7 +97,7 @@ struct LiveBoard: View {
                     // With several pictures a camera is shown or hidden, otherwise it becomes the large one.
                     let on = tiled ? !hidden.contains(c.id) : c.id == single
                     choice(c.name, on: on) { if tiled { toggle(c.id) } else { pick = c.id } } picture: {
-                        Small(camera: pictures && c.picture ? c.id : nil)
+                        Small(camera: pictures && c.picture ? c.id : nil, lost: c.lost == true)
                             .overlay(alignment: .topLeading) {
                                 if tiled, on { Image(systemName: "checkmark").font(.caption2.weight(.bold)).foregroundStyle(Color.paper).frame(width: 22, height: 22).background(Color.ink, in: .circle).padding(5) }
                             }
@@ -149,11 +149,12 @@ private struct Small: View {
     @Environment(Model.self) private var model
     @Environment(\.scenePhase) private var phase
     let camera: String?
+    let lost: Bool
     @State private var image: UIImage?
 
     var body: some View {
         Color.paper
-            .overlay { if camera != nil, let image { Image(uiImage: image).resizable().scaledToFill() } else { Image(systemName: "video").font(.title2).foregroundStyle(Color.quiet) } }
+            .overlay { if camera != nil, let image { Image(uiImage: image).resizable().scaledToFill() } else { Image(systemName: lost ? "video.slash" : "video").font(.title2).foregroundStyle(Color.quiet) } }
             .clipped()
             .task(id: "\(camera ?? "")-\(phase == .active)") {
                 guard let camera, phase == .active else { return }

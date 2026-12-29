@@ -147,7 +147,7 @@ extension Camera {
 
     /// What it notices right now, in words and color.
     @MainActor var status: (String, Color) {
-        if off { return (L("status.unknown"), .gap) }
+        if off { return (L(lost == true ? "status.lost" : "status.unknown"), .gap) }
         if !heard.isEmpty { return (heardName, .sound) }
         if !picture { return (L("status.blind"), .gap) }
         if !sound { return (L("status.deaf"), .gap) }

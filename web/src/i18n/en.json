@@ -98,6 +98,7 @@
     "resting": "Resting",
     "moving": "Walking around",
     "unknown": "Not connected",
+    "lost": "No signal",
     "noneConnected": "No camera connected",
     "noneConnectedText": "As soon as a camera is connected, you see its picture here.",
     "notConnected": "{{name}} is not connected",

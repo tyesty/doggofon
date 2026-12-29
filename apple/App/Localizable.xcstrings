@@ -5866,6 +5866,23 @@
         }
       }
     },
+    "status.lost": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Signal"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No signal"
+          }
+        }
+      }
+    },
     "status.motion": {
       "extractionState": "manual",
       "localizations": {
