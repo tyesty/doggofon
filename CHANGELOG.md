@@ -5,6 +5,8 @@ What is new in each version, and what to watch out for when updating. The releas
 ## 0.23.0
 
 - An app for the Apple Watch, installed together with the one for the iPhone: how the dog is, live picture and sound some seconds late, all cameras, the time so far, a voice for the dog, and starting and stopping
+- Notifications about sounds and moods come with a picture. Apple only gets a random number; the devices fetch the picture from your server, which keeps the last 50 in memory
+- Complications for the watch face show the state of the dog and when it was last known
 - What is new for the people who use Doggofon now stands in the settings, in the web interface and in the apps
 
 ## 0.22.0

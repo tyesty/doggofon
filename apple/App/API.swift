@@ -379,6 +379,7 @@ struct API: Sendable {
 
     func nameSession(_ id: Int64, _ name: String) async throws { try await send(request("api/sessions/\(id)", "PUT", body: JSONEncoder().encode(["name": name]))) }
 
+    func state() async throws -> LiveState { try await get("api/state") }
     func news() async throws -> [News] { try await get("api/news") }
     func labels() async throws -> [LabelCount] { try await get("api/labels") }
     /// Replaces the labels of an event and returns them as the server spells them.

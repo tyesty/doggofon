@@ -248,7 +248,7 @@ func run() error {
 	opt.Notifier = server.NewNotifier(signer, db)
 	opt.RelayURL, opt.RelaySecret = strings.TrimRight(os.Getenv("DOGGOFON_RELAY_URL"), "/"), os.Getenv("DOGGOFON_RELAY_SECRET")
 	srv := server.New(opt, hub, db, m)
-	opt.Notifier.Skip = srv.IsFilming
+	opt.Notifier.Skip, opt.Notifier.Picture = srv.IsFilming, hub.Picture
 	if opt.Auth != nil {
 		opt.Auth.Ended = m.Reload // go2rtc starts anew, which ends all open pictures
 	}

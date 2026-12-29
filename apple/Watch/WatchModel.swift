@@ -1,5 +1,6 @@
 import SwiftUI
 import WatchConnectivity
+import WidgetKit
 
 /// The sign-in, taken over from the iPhone, and what Doggofon sees now.
 @MainActor @Observable
@@ -11,6 +12,8 @@ final class WatchModel: NSObject {
     private(set) var offline = false
     /// The camera somebody chose; without one Doggofon chooses.
     var pick: String?
+    /// Whether the video is open.
+    var live = false
 
     var api: API? { credentials.map(API.init) }
     var cameras: [Camera] { state?.here ?? [] }
@@ -25,7 +28,12 @@ final class WatchModel: NSObject {
     private static var testCredentials: Credentials? {
         #if DEBUG
         let env = ProcessInfo.processInfo.environment
-        if let url = env["DOGGOFON_TEST_SERVER"].flatMap(URL.init), let token = env["DOGGOFON_TEST_TOKEN"] { return Credentials(server: url, token: token) }
+        if let url = env["DOGGOFON_TEST_SERVER"].flatMap(URL.init), let token = env["DOGGOFON_TEST_TOKEN"] {
+            // Kept, because the watch face and notifications run without these variables.
+            let c = Credentials(server: url, token: token)
+            Keychain.save(c)
+            return c
+        }
         #endif
         return nil
     }
@@ -41,13 +49,27 @@ final class WatchModel: NSObject {
         pick = showing[(now + 1) % showing.count].id
     }
 
+    /// Opens the video of a camera, however far the app is.
+    func watch(_ camera: String) {
+        pick = camera
+        live = true
+    }
+
+    func refreshFace() { WidgetCenter.shared.reloadAllTimelines() }
+
+    private func show(_ s: LiveState) {
+        // The watch face takes over at once what somebody sees here.
+        if s.session?.id != state?.session?.id || s.mood.text != state?.mood.text { refreshFace() }
+        state = s
+    }
+
     func connect() {
         guard let api, listener == nil else { return }
         listener = Task {
             var since = Date.now
             while !Task.isCancelled {
                 do {
-                    for try await s in api.live() { Texts.dog = s.dog; state = s; offline = false; since = .now }
+                    for try await s in api.live() { Texts.dog = s.dog; show(s); offline = false; since = .now }
                 } catch let e as DoggofonError where e.code == "login_required" {
                     take(nil)
                     return
@@ -71,6 +93,7 @@ final class WatchModel: NSObject {
         offline = false
         credentials = c
         if let c { Keychain.save(c); connect() } else { Keychain.clear() }
+        refreshFace()
     }
 
     fileprivate func received(server: String?, token: String?, signedOut: Bool) {

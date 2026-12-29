@@ -157,6 +157,7 @@ func (s *Server) routes() http.Handler {
 	mux.HandleFunc("DELETE /api/cameras/{id}", s.deleteCamera)
 	mux.HandleFunc("PUT /api/cameras/{id}/battery", s.battery)
 	mux.HandleFunc("GET /api/cameras/{id}/picture", s.picture)
+	mux.HandleFunc("GET /api/notices/{id}/picture", s.noticePicture)
 	mux.HandleFunc("GET /api/cameras/{id}/live.m3u8", s.playlist)
 	mux.HandleFunc("GET /api/cameras/{id}/live/{segment}", s.segment)
 	s.steerRoutes(mux)

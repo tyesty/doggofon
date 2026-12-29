@@ -108,6 +108,11 @@ segments from which the clips are cut as HLS (`/api/cameras/{id}/live.m3u8`), ab
 late and without further encoding. The iPhone hands over its sign-in; after that the watch talks to
 the server by itself.
 
+Notifications about sounds and moods have a picture. The server takes it at that moment, keeps the last 50 in memory and
+sends only a random ID through Apple. On the iPhone `DoggofonNotice`, an extension of the app, gets the picture before iOS
+shows the notification; the watch app gets it itself. `DoggofonFace` holds the complications. They ask the server every
+15 minutes, as often as watchOS allows, and right away when a notification arrives or the app sees a change.
+
 The target `DoggofonMac` turns a Mac with Apple silicon into a camera (macOS 15 or newer), or into several with USB
 cameras, and does nothing else. All of them send the same sound; Doggofon counts what several cameras hear once.
 It sits in the menu bar, films on without its window and keeps the Mac awake, but not with the lid closed.

@@ -125,6 +125,12 @@ final class Model {
     }
     #endif
 
+    /// Somebody wants to see the dog now.
+    func watch() {
+        history = []
+        tab = .home
+    }
+
     func open(session: Int64) {
         history = [session]
         tab = .history

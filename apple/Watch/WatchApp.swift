@@ -2,6 +2,7 @@ import SwiftUI
 
 @main
 struct DoggofonWatchApp: App {
+    @WKApplicationDelegateAdaptor(WatchDelegate.self) private var delegate
     @Environment(\.scenePhase) private var phase
     private let model = WatchModel.shared
 
@@ -12,6 +13,7 @@ struct DoggofonWatchApp: App {
             .onChange(of: phase, initial: true) { _, p in
                 if p == .background { model.disconnect() } else { model.connect() }
             }
+        WKNotificationScene(controller: NoticeController.self, category: "picture")
     }
 }
 
@@ -19,31 +21,31 @@ struct DoggofonWatchApp: App {
 struct RootView: View {
     @Environment(WatchModel.self) private var model
     @State private var page = Page.now
-    @State private var live = false
 
     enum Page { case now, cameras, soFar }
 
     var body: some View {
+        @Bindable var model = model
         if model.credentials == nil { Message(L("watch.signIn")) }
         else if model.offline { Message(L("error.offline")) }
         else if let state = model.state {
             NavigationStack {
                 TabView(selection: $page) {
-                    Group { if state.session == nil { PausePage() } else { NowPage(state: state) { live = true } } }.tag(Page.now)
+                    Group { if state.session == nil { PausePage() } else { NowPage(state: state) { model.live = true } } }.tag(Page.now)
                     if !model.cameras.isEmpty { CamerasPage { choose($0, paused: state.session == nil) }.tag(Page.cameras) }
                     if let run = state.session { SoFarPage(run: run, now: state.now).tag(Page.soFar) }
                 }
                 .tabViewStyle(.verticalPage)
             }
-            .onChange(of: state.session?.id) { page = .now; model.pick = nil }
-            .fullScreenCover(isPresented: $live) { LiveScreen() }
+            .onChange(of: state.session?.id) { page = .now; if !model.live { model.pick = nil } }
+            .fullScreenCover(isPresented: $model.live) { LiveScreen() }
         } else { ProgressView() }
     }
 
     /// The first page shows the chosen camera. During a pause there is no such page, so it goes to the video.
     private func choose(_ camera: String?, paused: Bool) {
         model.pick = camera
-        if paused { live = true } else { withAnimation { page = .now } }
+        if paused { model.live = true } else { withAnimation { page = .now } }
     }
 }
 
