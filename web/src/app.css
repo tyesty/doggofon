@@ -71,8 +71,8 @@ nav a.active, .tools a.active { color: var(--ink); background: var(--press); }
 
 .now { display: grid; gap: 20px; padding-top: 8px; }
 .now > * { min-width: 0; }
-.hero h1 { font-size: clamp(2.5rem, 11vw, 3.4rem); line-height: 1.05; letter-spacing: -0.03em; }
-.hero p { margin-top: 6px; color: var(--quiet); font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.hero h1 { font-size: clamp(1.6rem, 7.6vw, 2.1rem); line-height: 1.1; letter-spacing: -0.02em; }
+.hero p { margin-top: 4px; color: var(--quiet); font-size: 1.05rem; font-variant-numeric: tabular-nums; }
 .live, .act { display: grid; gap: 14px; align-content: start; }
 .live .video, .poster { width: 100%; max-height: 64dvh; border-radius: 26px; }
 .poster { flex-direction: column; aspect-ratio: 16 / 9; border: 0; font-size: 1.05rem; }

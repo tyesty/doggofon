@@ -73,6 +73,7 @@ export default function Home({ state }: { state: State | null }) {
     <div className="now">
       <section className="hero">
         <h1>{s ? state.mood.text : t('home.together')}</h1>
+        {!s && <p>{t('home.togetherText')}</p>}
         {s && <p>{t('home.sinceMood', { time: duration((Date.parse(state.now) - Date.parse(state.mood.since)) / 1000) })}, {t('home.aloneSince', { time: clock(s.start) })}</p>}
         {s && s.target > 0 && <p>{passed < s.target ? t('training.left', { goal: duration(s.target), time: duration(s.target - passed) }) : t('training.done', { goal: duration(s.target) })}</p>}
       </section>

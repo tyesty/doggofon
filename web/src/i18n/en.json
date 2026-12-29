@@ -76,7 +76,8 @@
     "push_unknown": "Doggofon is no longer registered for notifications. Open the app on the iPhone as an admin, then it registers again."
   },
   "home": {
-    "together": "Somebody is home",
+    "together": "Doggofon is paused",
+    "togetherText": "Nothing is being recorded right now.",
     "alone": "{{dog}} is alone",
     "since": "since {{time}}",
     "start": "{{dog}} is alone now",

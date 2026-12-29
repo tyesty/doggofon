@@ -8,6 +8,7 @@ What is new in each version, and what to watch out for when updating. The releas
 - Web interface: the line for the median of the week has its proper sign below the charts again
 - Without a connected camera, the start page says so instead of just "No picture"
 - A short break in the connection no longer empties the page and no longer says that Doggofon cannot be reached
+- The heading of the start page is smaller. While nothing is recorded it says that Doggofon is paused, no longer that somebody is home
 
 ## 0.21.0
 

@@ -76,7 +76,8 @@
     "push_unknown": "Doggofon ist für Mitteilungen nicht mehr angemeldet. Öffne als Admin die App auf dem iPhone, dann meldet es sich neu an."
   },
   "home": {
-    "together": "Jemand ist zuhause",
+    "together": "Doggofon macht Pause",
+    "togetherText": "Gerade wird nichts aufgezeichnet.",
     "alone": "{{dog}} ist allein",
     "since": "seit {{time}} Uhr",
     "start": "{{dog}} ist jetzt allein",

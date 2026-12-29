@@ -40,10 +40,11 @@ struct HomeView: View {
         if s.cameras.isEmpty {
             ContentUnavailableView(L("home.noCameras"), systemImage: "video.slash", description: Text(L("home.noCamerasText")))
         } else {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(s.session == nil ? L("home.together") : s.mood.text).font(.system(size: 46, weight: .heavy, design: .rounded)).minimumScaleFactor(0.6).lineLimit(2)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(s.session == nil ? L("home.together") : s.mood.text).font(.system(size: 32, weight: .heavy, design: .rounded)).minimumScaleFactor(0.7).lineLimit(2)
+                if s.session == nil { Text(L("home.togetherText")).foregroundStyle(Color.quiet) }
                 if let run = s.session {
-                    Text("\(L("home.sinceMood", duration(Int(s.now.timeIntervalSince(s.mood.since))))), \(L("home.aloneSince", clock(run.start)))").font(.title3).foregroundStyle(Color.quiet).monospacedDigit()
+                    Text("\(L("home.sinceMood", duration(Int(s.now.timeIntervalSince(s.mood.since))))), \(L("home.aloneSince", clock(run.start)))").font(.body).foregroundStyle(Color.quiet).monospacedDigit()
                     if run.target > 0 {
                         let left = run.target - Int(s.now.timeIntervalSince(run.start))
                         Text(left > 0 ? L("training.left", duration(left), duration(run.target)) : L("training.done", duration(run.target))).foregroundStyle(Color.quiet).monospacedDigit()

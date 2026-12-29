@@ -1775,13 +1775,30 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jemand ist zuhause"
+            "value": "Doggofon macht Pause"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Somebody is home"
+            "value": "Doggofon is paused"
+          }
+        }
+      }
+    },
+    "home.togetherText": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gerade wird nichts aufgezeichnet."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing is being recorded right now."
           }
         }
       }
