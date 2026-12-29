@@ -69,8 +69,12 @@ func (c *Camera) Run(ctx context.Context) {
 
 func (c *Camera) repeat(ctx context.Context, read func(context.Context) error) {
 	for ctx.Err() == nil {
-		if err := read(ctx); err != nil && ctx.Err() == nil {
-			slog.Debug("stream ended", "dir", filepath.Base(c.Dir), "err", err)
+		if end, there := probe(ctx, c.URL); there {
+			err := read(ctx)
+			end()
+			if err != nil && ctx.Err() == nil {
+				slog.Debug("stream ended", "dir", filepath.Base(c.Dir), "err", err)
+			}
 		}
 		select {
 		case <-ctx.Done():

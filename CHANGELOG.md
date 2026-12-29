@@ -11,6 +11,7 @@ What is new in each version, and what to watch out for when updating. The releas
 - The heading of the start page is smaller and adapts to the length of the text. While nothing is recorded it says that Doggofon is paused, no longer that somebody is home
 - Long names of dogs no longer push the settings off the page or hide the logo in the app
 - The cameras below the live picture are small pictures now, and those that are not connected wait behind one line
+- Cameras that are not connected no longer keep the server busy: with eight of them it started seven programs a second just to ask
 
 ## 0.21.0
 
