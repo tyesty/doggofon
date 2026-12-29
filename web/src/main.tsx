@@ -1,3 +1,4 @@
+import '@fontsource-variable/grandstander'
 import '@fontsource-variable/inter'
 import '@fontsource-variable/nunito'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'

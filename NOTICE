@@ -17,7 +17,7 @@ Doggofon contains or uses the work of others. In the container image their licen
   Doggofon only starts it as a program of its own
 - Debian GNU/Linux (https://www.debian.org), with the licenses in /usr/share/doc/<package>/copyright and
   /usr/share/common-licenses
-- the fonts Inter and Nunito, SIL Open Font License 1.1
+- the fonts Inter, Nunito and Grandstander, SIL Open Font License 1.1
 - the Go modules and web packages in go.mod and web/package-lock.json
 - WebRTC in the apps, see apple/App/Licenses.txt
 

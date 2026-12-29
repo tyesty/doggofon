@@ -129,12 +129,12 @@ private struct LogoMark: View {
             Image("Mark").resizable().frame(width: 46, height: 46).clipShape(.rect(cornerRadius: 10))
                 // Room above the dog and none below: on light, where the plate does not show, the dog itself is centered.
                 .offset(y: scheme == .light ? -2.9 : 0)
-            // One typeface, and together as tall as the dog beside it.
+            // The name has letters of its own, which nothing else uses. Together they are as tall as the dog beside them.
             VStack(alignment: .leading, spacing: -2) {
-                Text("Doggofon").font(.system(size: 25, weight: .heavy, design: .rounded)).foregroundStyle(Color.ink)
+                Text("Doggofon").font(.custom("Grandstander-ExtraBold", fixedSize: 25)).foregroundStyle(Color.ink)
                 Text(L("app.tagline")).font(.system(size: 14, weight: .semibold, design: .rounded)).foregroundStyle(Color.quiet).id(dog)
             }
-            .fixedSize().offset(y: -1.2)
+            .fixedSize().offset(y: 1.5)
         }
         .accessibilityElement(children: .ignore).accessibilityLabel("Doggofon")
     }
