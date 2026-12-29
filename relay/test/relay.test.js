@@ -114,7 +114,7 @@ test('only the genuine app introduces a server, and only once', async () => {
     assert.deepEqual([what, (await introduce('x', options)).status], [what, 422])
   const { status, body, proof } = await introduce(' Bello \n')
   assert.equal(status, 200)
-  assert.match(body.key, /^dgf_[\w-]{43}@push\.hellanstein\.de$/)
+  assert.match(body.key, /^dgf_[\w-]{43}@push\.doggofon\.app$/)
   assert.deepEqual((await call('POST', '/join', '', { ...proof, name: 'again' }, somewhere())).body, { error: 'used' })
   assert.deepEqual((await call('GET', '/servers', secret)).body.map((s) => s.name), ['Bello'])
   assert.equal((await call('POST', '/join', 'x', { name: 'x'.repeat(40000) }, somewhere())).status, 413)

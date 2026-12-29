@@ -3,7 +3,11 @@
   "main": "src/index.js",
   "compatibility_date": "2026-12-01",
   "workers_dev": false,
-  "routes": [{ "pattern": "push.hellanstein.de", "custom_domain": true }],
+  // The first is for new servers. Those that joined at the second keep asking there.
+  "routes": [
+    { "pattern": "push.doggofon.app", "custom_domain": true },
+    { "pattern": "push.hellanstein.de", "custom_domain": true }
+  ],
   "vars": { "APNS_TOPIC": "dev.tyesty.kaz" },
   // Set with `wrangler secret put`: APNS_KEY (the .p8 file), APNS_KEY_ID, APNS_TEAM_ID, ADMIN_SECRET
   "durable_objects": { "bindings": [{ "name": "RELAY", "class_name": "Relay" }] },
