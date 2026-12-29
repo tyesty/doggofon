@@ -6,4 +6,4 @@ Please report security problems privately: open the [Security tab](https://githu
 Say which version is affected and how to reproduce the problem. This is a project made in spare time, so an answer can take
 a few days. Problems are fixed in a new release and explained after it.
 
-Only the newest release gets fixes. `bash doggofon.sh update` installs it.
+Only the newest release gets fixes. The [installation guide](deploy/INSTALL.md#update) says how to get it.

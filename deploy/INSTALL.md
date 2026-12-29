@@ -2,9 +2,9 @@
 
 Doggofon watches your dog while he is home alone. It runs on a computer of yours, and pictures and sound stay there.
 
-A setup script does most of the work. It asks three questions, and explains what is wrong if something does not fit. You need about half an hour.
+It is set up with Docker Compose: two small files say how Doggofon runs, and one command starts it. You need about half an hour.
 
-**You know Docker?** [Doggofon with Docker Compose](COMPOSE.md) has a quick run for a first look, the files to write yourself, and all settings.
+**Just want to have a look?** The [quick run](COMPOSE.md#quick-run-on-your-own-computer) needs one file and works on your own computer, without an address and without open ports.
 
 ## What you need
 
@@ -40,29 +40,44 @@ Doggofon runs in Docker, a program that keeps it apart from the rest of your com
 
 - **NAS:** Install Docker or "Container Manager" from the app center of your NAS.
 
-## Step 3: Set up Doggofon
+## Step 3: Create the two files
 
-Open a terminal on this computer and run these three commands, one after the other. On Linux, put `sudo` in front of the last one if it says that you may not use Docker.
+Open a terminal on this computer and create a folder for Doggofon:
 
 ```bash
 mkdir doggofon && cd doggofon
 ```
 
-```bash
-curl -fsSLO https://github.com/tyesty/doggofon/releases/latest/download/doggofon.sh
-```
+**The first file, `compose.yaml`,** comes with Doggofon. Download it. You do not need to change anything in it.
 
 ```bash
-bash doggofon.sh
+curl -fsSLO https://github.com/tyesty/doggofon/releases/latest/download/compose.yaml
 ```
 
-The script now asks:
+**The second file, `.env`,** holds your settings. This opens an empty one:
 
-1. **The address** from step 1.
-2. **The IP address of this computer.** It suggests one, usually you only press Enter.
-3. **Whether Doggofon shall take care of HTTPS.** Press Enter for yes. Only say no if you already run a reverse proxy or a tunnel. If you do not know what that is, you have none.
+```bash
+nano .env
+```
 
-Then it starts Doggofon and tells you which ports to open.
+Paste these four lines and change the first two:
+
+```
+DOGGOFON_URL=https://bello-at-home.duckdns.org
+DOGGOFON_IP=192.168.1.10
+COMPOSE_PROFILES=https
+DOGGOFON_BIND=127.0.0.1
+```
+
+- `DOGGOFON_URL` is your address from step 1, with `https://` in front and no slash at the end.
+- `DOGGOFON_IP` is the IP address of this computer in your home network. `ipconfig getifaddr en0` shows it on a Mac (`en1` if nothing appears), `hostname -I` on Linux, where it is the first one.
+- The last two let Doggofon take care of HTTPS. If you already run a reverse proxy or a tunnel, see [With your own reverse proxy](OPTIONS.md#with-your-own-reverse-proxy). If you do not know what that is, you have none.
+
+Save with Ctrl+O and Enter, and close with Ctrl+X. Then make sure that only you can read the file, because it may hold passwords later:
+
+```bash
+chmod 600 .env
+```
 
 ## Step 4: Open the ports in your router
 
@@ -76,13 +91,25 @@ Open the settings of your router in the browser. Look for "Port forwarding", "Po
 
 While you are there, tell the router to always give this computer the same IP address.
 
-Then press Enter in the script. It checks the connection. Forward no other ports, in particular not 8470.
+Forward no other ports, in particular not 8470.
 
-## Step 5: Create your account and add a camera
+## Step 5: Start it and create your account
 
-1. Open your address in the browser, for example `https://bello-at-home.duckdns.org`.
-2. Enter the code that the script shows, and choose a name. Then create a passkey or a password.
-3. Enter the name of your dog and add a camera. For an old phone, scan the code that appears with it.
+1. Start Doggofon in its folder. The first time, this downloads a few hundred megabytes. On Linux, put `sudo` in front of all `docker` commands if it says that you may not use Docker.
+
+   ```bash
+   docker compose up -d
+   ```
+
+2. Show the setup code. If there is none yet, wait a moment and try again.
+
+   ```bash
+   docker compose logs doggofon
+   ```
+
+3. Open your address in the browser, for example `https://bello-at-home.duckdns.org`. If it does not open, try it on your phone without Wi-Fi: some routers do not let you use your own address at home.
+4. Enter the code and choose a name. Then create a passkey or a password.
+5. Enter the name of your dog and add a camera. For an old phone, scan the code that appears with it.
 
 **For the app:** Install it with the invitation you received. Tap the gear at the top right, enter your address and sign in. Allow notifications.
 
@@ -90,47 +117,75 @@ Then press Enter in the script. It checks the connection. Forward no other ports
 
 ## Every day
 
-Run these in the folder `doggofon`:
+Run these commands in the folder `doggofon`. Doggofon starts by itself with Docker, and deletes videos after 30 days, except those you labelled.
 
-| What you want | Command |
-|---|---|
-| Get the newest version | `bash doggofon.sh update` |
-| Save everything | `bash doggofon.sh backup` |
-| Find out what is wrong | `bash doggofon.sh check` |
-| See everything it can do | `bash doggofon.sh help` |
+### Update
 
-You cannot break much: an update keeps a copy of your accounts, your history and the old version first, and the script asks before it interrupts a recording. If you do not like an update, the script tells you how to go back.
+Look at [what is new](../CHANGELOG.md), and make a backup first. Do it while the dog is not being recorded, because Doggofon restarts.
 
-Doggofon deletes videos by itself after 30 days, except those you labelled.
+```bash
+curl -fsSLO https://github.com/tyesty/doggofon/releases/latest/download/compose.yaml
+```
+
+```bash
+docker compose pull && docker compose up -d
+```
+
+If you changed `compose.yaml` yourself, leave out the first command, or it overwrites your changes.
+
+### Backup
+
+This stops Doggofon for a moment and saves accounts, cameras and the timeline to the file `doggofon-backup.tgz`, but not the videos:
+
+```bash
+docker compose stop doggofon && docker compose run --rm --no-deps -T --entrypoint tar doggofon cz -C /data --exclude=./clips . > doggofon-backup.tgz; docker compose start doggofon
+```
+
+Keep it on another device, together with `.env` and `compose.yaml`. It contains the passwords of your cameras.
+
+### Restore
+
+This replaces accounts, cameras and the timeline with those from the backup:
+
+```bash
+tar tzf doggofon-backup.tgz > /dev/null && docker compose stop doggofon && docker compose run --rm --no-deps -T --entrypoint sh doggofon -c 'cd /data && rm -f doggofon.db* && tar xz' < doggofon-backup.tgz; docker compose up -d
+```
+
+To go back to an older version as well, enter it in `.env` before, for example `DOGGOFON_IMAGE=ghcr.io/tyesty/doggofon:0.20.0`. Remove the line again before the next update.
+
+### Switch off
+
+`docker compose stop` switches Doggofon off, `docker compose up -d` on again.
 
 ## If something does not work
 
-**First run `bash doggofon.sh check`.** It tells you what is wrong and what to do.
+`docker compose ps` shows whether Doggofon runs, and `docker compose logs --tail 50` shows its last messages.
 
 | Problem | Solution |
 |---|---|
 | The address does not open at home | Many routers cannot do this. Try it on your phone without Wi-Fi. If it works there, everything is right; look for "NAT loopback" or "hairpin NAT" in your router. |
 | The address opens nowhere | Check the ports in the router, and whether the address points to your home. Some providers do not give you an address of your own ("DS-Lite" or "CGNAT"). Ask them for a public IPv4 address, or see [Without open ports](OPTIONS.md#without-open-ports). |
-| The code is not accepted or gone | Every restart makes a new one, until the first account exists. `bash doggofon.sh check` shows it. |
-| Somebody cannot sign in any more | `bash doggofon.sh access` makes a new link for you, `bash doggofon.sh access Anna` one for Anna. |
-| No live picture at home, but the rest works | The computer has a new IP address. Run `bash doggofon.sh check`, it offers to correct that. |
+| The browser warns about the certificate | Port 80 or 443 does not arrive. `docker compose logs https` says why. |
+| The code is not accepted or gone | Every restart makes a new one, until the first account exists. The last one in `docker compose logs doggofon` counts. |
+| Somebody cannot sign in any more | `docker compose exec doggofon doggofon access` makes a new link for you, with `Anna` at the end one for Anna. |
+| No live picture at home, but the rest works | The computer probably has a new IP address. Correct `DOGGOFON_IP` in `.env` and run `docker compose up -d`. The ports in the router have to lead to the new address, too. |
 | No live picture when you are out | Port 8555 is not open, see step 4. Without the port: [Live picture when you are out](OPTIONS.md#live-picture-when-you-are-out). |
 | The camera gives no picture | Set the camera to H.264, and check its user and password. |
 | No notifications | Allow them on the iPhone in Settings, Notifications, Doggofon. In the browser, Settings, Administration, Notifications sends a test. |
 
 ## Moving to another computer
 
-1. On the old one, run `bash doggofon.sh backup`. It tells you the folder in which everything is. Then run `bash doggofon.sh stop`, so that not both use the cameras.
-2. Copy this folder to the new computer, into a new folder `doggofon` next to a fresh `doggofon.sh` (steps 2 and 3).
-3. There, run `bash doggofon.sh restore` with the name of the folder.
+1. On the old one, make a [backup](#backup). Then switch Doggofon off, so that not both use the cameras.
+2. Install Docker on the new one, create the folder `doggofon` and copy `doggofon-backup.tgz`, `.env` and `compose.yaml` into it.
+3. Enter the IP address of the new computer in `.env`, and [restore](#restore) the backup.
 4. In the router, forward the ports to the new computer.
 
 ## Good to know
 
 - For notifications, your Doggofon registers with the publisher of the app, under the name of your dog. The notifications go straight to Apple. Pictures, sound and recordings do not leave your computer for this.
 - A public server from Cloudflare tells your Doggofon its own address on the internet. It sees nothing else, and [you can change or switch it off](OPTIONS.md#stun).
-- Furbo cameras are not included, because the library and keys of the manufacturer may not be passed on.
 
-[More options](OPTIONS.md): without open ports, with your own reverse proxy, own folders.
+## More
 
-[Doggofon with Docker Compose](COMPOSE.md): without the script, and all settings.
+- [Doggofon with Docker Compose](COMPOSE.md): the quick run, a file for your own reverse proxy, and all settings
+- [More options](OPTIONS.md): without open ports, relays, own folders, and a script that does steps 3 to 5 for you

@@ -1,13 +1,12 @@
 # Doggofon with Docker Compose
 
-This guide is for people who know Docker and want to write or change the files themselves. If you just want Doggofon to run,
-take the [installation guide](INSTALL.md): its script does the same and explains what is wrong if something does not fit.
+The [installation guide](INSTALL.md) goes through everything step by step. This page has a quick run for a first look, a file for your
+own reverse proxy, and all settings.
 
 - [Quick run on your own computer](#quick-run-on-your-own-computer)
-- [Permanent setup](#permanent-setup)
 - [With your own reverse proxy](#with-your-own-reverse-proxy)
 - [All settings](#all-settings)
-- [Update, backup, removal](#update-backup-removal)
+- [Removal](#removal)
 
 ## Quick run on your own computer
 
@@ -64,36 +63,11 @@ docker run -d --name doggofon --init \
 </details>
 
 `docker compose down -v` removes the trial with everything in it. Passkeys belong to the address, so do this before you
-start the permanent setup.
-
-## Permanent setup
-
-You need an address that points to your internet connection, and ports 80 and 443 (HTTPS) and 8555 (live video), TCP and UDP,
-forwarded to this computer. The [installation guide](INSTALL.md#step-1-get-an-address) says how to get there.
-
-1. Download [compose.yaml](compose.yaml) of the newest version to a folder of its own. You do not need to change it.
-
-   ```bash
-   curl -fsSLO https://github.com/tyesty/doggofon/releases/latest/download/compose.yaml
-   ```
-
-2. Create the file `.env` next to it, with your values:
-
-   ```
-   DOGGOFON_URL=https://doggofon.example.com
-   DOGGOFON_IP=192.168.1.10
-   COMPOSE_PROFILES=https
-   DOGGOFON_BIND=127.0.0.1
-   ```
-
-3. Only you should be able to read it, because it may hold passwords later: `chmod 600 .env`
-4. Start it with `docker compose up -d`. The setup code is in `docker compose logs doggofon`.
-
-With `COMPOSE_PROFILES=https`, a second container (Caddy) gets a certificate and takes care of HTTPS.
+start the [permanent setup](INSTALL.md).
 
 ## With your own reverse proxy
 
-Leave `COMPOSE_PROFILES` empty, and send your address to port 8470 of this computer. Then `DOGGOFON_BIND` has to be the address at which
+In the `.env` from the [installation guide](INSTALL.md#step-3-create-the-two-files), leave `COMPOSE_PROFILES` empty, and send your address to port 8470 of this computer. Then `DOGGOFON_BIND` has to be the address at which
 the proxy reaches it: `127.0.0.1` if it runs on this computer outside of Docker, otherwise `0.0.0.0`. Do not forward 8470 in the router.
 
 If the proxy runs in Docker on the same computer, it can also reach Doggofon through a shared network, and no port 8470 is
@@ -225,24 +199,8 @@ The image also sets `DOGGOFON_SERVER`, `DOGGOFON_DATA`, `DOGGOFON_GO2RTC`, `DOGG
 | `mem_limit: 1536m` | The most memory Doggofon may use. If it needs more, Docker ends and restarts it. |
 | `init`, `cap_drop`, `security_opt` | `init` cleans up ended helper programs. The others take away rights that Doggofon does not need. |
 
-## Update, backup, removal
+## Removal
 
-**Update.** Read [what is new](../CHANGELOG.md) and make a backup first. Then download `compose.yaml` again, if you use the supplied one, and run:
-
-```bash
-docker compose pull && docker compose up -d
-```
-
-`docker compose exec doggofon doggofon busy && echo recording` says whether a recording is running that this would interrupt.
-
-**Backup.** Stop Doggofon, so that the database is complete, and save `/data` without the videos to the current folder:
-
-```bash
-docker compose stop doggofon && docker compose run --rm --no-deps -T --entrypoint tar doggofon cz -C /data --exclude=./clips . > doggofon-backup.tgz; docker compose start doggofon
-```
-
-The file contains the passwords of your cameras, so keep it safe.
-
-**Nobody can sign in any more.** `docker compose exec doggofon doggofon access` prints a new link.
-
-**Removal.** `docker compose down` keeps your data, `docker compose down -v` deletes it, except in folders of your own.
+`docker compose down` keeps your data, `docker compose down -v` deletes it, except in folders of your own. For updates and backups, see the
+[installation guide](INSTALL.md#every-day). `docker compose exec doggofon doggofon busy && echo recording` says whether a recording is running that
+an update would interrupt.

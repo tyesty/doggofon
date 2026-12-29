@@ -110,8 +110,8 @@ The sound comes from the microphone chosen in the system settings.
 
 ## Container image
 
-`deploy/` has what somebody needs to run Doggofon on a computer of their own: the script that sets it up, the compose file and
-its settings, and two guides. The script downloads itself and the compose file from the newest release on GitHub, so both always fit the image.
+`deploy/` has what somebody needs to run Doggofon on a computer of their own: the compose file and
+its settings, the guides, and a script that does the same by asking. The guides and the script take the compose file from the newest release on GitHub, so it always fits the image.
 
 GitHub builds the image for it, `ghcr.io/tyesty/doggofon`, for Intel/AMD and ARM: pushing a tag such as `v0.21.0` is a release, with the
 text from `CHANGELOG.md` and the two files from `deploy/`. [CONTRIBUTING.md](../CONTRIBUTING.md) has the steps.

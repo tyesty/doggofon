@@ -20,16 +20,16 @@ A missing picture or sound is always shown as a gap and never counts as calm.
 ## Install
 
 Doggofon runs with Docker on a server or PC (Intel or AMD), a Mac with Apple Silicon or a Raspberry Pi 4 or 5.
-A script asks three questions and does the rest, HTTPS included. No cloud account is needed.
+It takes Docker Compose with two small files, HTTPS included. No cloud account is needed.
 
 **[Installation guide](deploy/INSTALL.md)**
 
 ## More
 
-- [With Docker Compose](deploy/COMPOSE.md): a quick run for a first look, and all settings
+- [Quick run and all settings](deploy/COMPOSE.md): one file for a first look on your own computer
 - [Running it on a server](docs/server.md): sign-in, all settings, notifications and the relay
 - [How it works](docs/technical.md): detection, cameras, apps, building the image, tests
-- [More options](deploy/OPTIONS.md): without open ports, own reverse proxy, own folders
+- [More options](deploy/OPTIONS.md): without open ports, own reverse proxy, own folders, a setup script
 - [What is new](CHANGELOG.md)
 - [Reporting problems, and the rules for development](CONTRIBUTING.md)
 
