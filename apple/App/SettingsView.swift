@@ -30,6 +30,7 @@ struct SettingsView: View {
                         NavigationLink { PeopleView(access: access) } label: { row("person.2", "people.title", "settings.peopleText") }
                     }
                 }
+                NavigationLink { NewsView() } label: { row("sparkles", "news.title", "settings.newsText") }
             }
             .listRowBackground(Color.card)
             Section {

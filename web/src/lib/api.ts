@@ -157,3 +157,6 @@ export function useLive(): { state: State | null; failed: boolean } {
   }, [])
   return { state, failed }
 }
+
+/** What one version brought. */
+export type Release = { version: string; date: string; items: string[] }

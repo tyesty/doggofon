@@ -31,16 +31,85 @@ struct UpdateHint: View {
     }
 }
 
+/// What people notice in each version, the newest first.
+struct NewsList: View {
+    @Environment(Model.self) private var model
+    @State private var list: [News]?
+    @State private var problem: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            if let problem { Notice(text: problem) }
+            if let list {
+                ForEach(list) { n in
+                    VStack(alignment: .leading, spacing: 10) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(L("news.version", n.version)).font(.heading(.headline)).accessibilityAddTraits(.isHeader)
+                            if let day = n.day { Text(day.formatted(.dateTime.day().month(.wide).year())).font(.subheadline).foregroundStyle(Color.quiet) }
+                        }
+                        ForEach(n.items, id: \.self) { item in
+                            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                                Circle().fill(Color.quiet).frame(width: 5, height: 5).offset(y: -3).accessibilityHidden(true)
+                                Text(item).fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
+                    }
+                    .cardStyle()
+                }
+            } else if problem == nil { ProgressView().frame(maxWidth: .infinity).padding(40) }
+        }
+        .task {
+            do { list = try await model.api?.news(); problem = nil } catch is CancellationError {} catch let e as DoggofonError {
+                // Servers before 0.23 have no news.
+                problem = e.code == "not_found" ? L("news.old") : e.localizedDescription
+            } catch { problem = error.localizedDescription }
+        }
+    }
+}
+
+#if os(iOS)
+struct NewsView: View {
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 16) { PageTitle(L("news.title")); NewsList() }
+                .padding(.horizontal, 16).padding(.bottom, 16).frame(maxWidth: 700).frame(maxWidth: .infinity)
+        }
+        .background(Color.paper).page(L("news.title"))
+    }
+}
+#else
+private struct NewsSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    var body: some View {
+        NavigationStack {
+            ScrollView { NewsList().padding(16) }
+                .background(Color.paper).navigationTitle(L("news.title"))
+                .toolbar { ToolbarItem(placement: .cancellationAction) { Button(L("close")) { dismiss() } } }
+        }
+        .tint(Color.ink).frame(minWidth: 460, minHeight: 480)
+    }
+}
+#endif
+
 /// Which release of the app runs, and which one of Doggofon it talks to.
 struct Versions: View {
     @Environment(Model.self) private var model
     @State private var reading = false
+    #if os(macOS)
+    @State private var news = false
+    #endif
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(L("version.app", Release.app))
             if let server = model.state?.version { Text(L("version.server", server)) }
-            Button { reading = true } label: { Text(L("version.licenses")).underline() }.buttonStyle(.plain).padding(.top, 4)
+            HStack(spacing: 14) {
+                #if os(macOS)
+                Button { news = true } label: { Text(L("news.title")).underline() }.sheet(isPresented: $news) { NewsSheet() }
+                #endif
+                Button { reading = true } label: { Text(L("version.licenses")).underline() }
+            }
+            .buttonStyle(.plain).padding(.top, 4)
         }
         .font(.footnote).foregroundStyle(Color.quiet)
         .sheet(isPresented: $reading) { Licenses() }

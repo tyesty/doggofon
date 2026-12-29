@@ -10,6 +10,7 @@ import Admin from './pages/Admin'
 import Cameras from './pages/Cameras'
 import HistoryPage from './pages/History'
 import Home from './pages/Home'
+import News from './pages/News'
 import People from './pages/People'
 import Phone from './pages/Phone'
 import ProgressPage from './pages/Progress'
@@ -51,7 +52,7 @@ function Gate() {
 function Main({ setup }: { setup?: Setup }) {
   const { t } = useTranslation()
   const live = useLive()
-  const inside = /^\/(settings|cameras|reactions|calm|admin|account)/.test(useLocation().pathname)
+  const inside = /^\/(settings|news|cameras|reactions|calm|admin|account)/.test(useLocation().pathname)
   const dog = live.state?.dog ?? setup?.dog
   useEffect(() => {
     if (dog) setDog(dog)
@@ -83,6 +84,7 @@ function Main({ setup }: { setup?: Setup }) {
           <Route path="/history/:id" element={<SessionPage running={live.state?.session?.id} />} />
           <Route path="/progress" element={<ProgressPage alone={!!live.state?.session} />} />
           <Route path="/settings" element={<SettingsPage setup={setup} version={live.state?.version} />} />
+          <Route path="/news" element={<Setting><News /></Setting>} />
           <Route path="/cameras" element={<Setting><Cameras state={live.state} /></Setting>} />
           {setup?.admin && <Route path="/reactions" element={<Setting><Reactions /></Setting>} />}
           {setup?.admin && <Route path="/calm" element={<Setting><States /></Setting>} />}

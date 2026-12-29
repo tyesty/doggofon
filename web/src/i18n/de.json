@@ -419,7 +419,8 @@
     "camerasView": "Bild, Ton und Akku der Kameras",
     "people": "Einladen, Rechte ändern, entfernen",
     "licenses": "Lizenzen",
-    "source": "Quellcode"
+    "source": "Quellcode",
+    "news": "Was die letzten Versionen gebracht haben"
   },
   "more": "Mehr",
   "stats": {
@@ -588,5 +589,8 @@
     "text": "Verlauf, Archiv, Fortschritt, Markierungen und alle Videos werden endgültig gelöscht. Kameras, Benutzer, eure Stimmen und alle Einstellungen bleiben.",
     "action": "Alles löschen",
     "done": "Alle Aufzeichnungen sind gelöscht."
+  },
+  "news": {
+    "title": "Neuerungen"
   }
 }

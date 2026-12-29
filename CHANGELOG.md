@@ -2,6 +2,11 @@
 
 What is new in each version, and what to watch out for when updating. The release takes its text from here.
 
+## 0.23.0
+
+- An app for the Apple Watch, installed together with the one for the iPhone: how the dog is, live picture and sound some seconds late, all cameras, the time so far, a voice for the dog, and starting and stopping
+- What is new for the people who use Doggofon now stands in the settings, in the web interface and in the apps
+
 ## 0.22.0
 
 - iPhone and iPad: events without a recording now just say so after the camera, no longer with a whole sentence behind a comma

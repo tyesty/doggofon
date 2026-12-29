@@ -419,7 +419,8 @@
     "camerasView": "Picture, sound and battery of the cameras",
     "people": "Invite, change rights, remove",
     "licenses": "Licenses",
-    "source": "Source code"
+    "source": "Source code",
+    "news": "What the latest versions brought"
   },
   "more": "More",
   "stats": {
@@ -588,5 +589,8 @@
     "text": "History, archive, progress, labels and all videos are deleted for good. Cameras, users, your voices and all settings stay.",
     "action": "Delete everything",
     "done": "All recordings are deleted."
+  },
+  "news": {
+    "title": "What’s new"
   }
 }
