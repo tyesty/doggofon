@@ -104,12 +104,21 @@ private struct CameraView: View {
                         }
                         Divider()
                     }
-                    HStack(spacing: 0) { Text(L("mac.cameras")).fontWeight(.semibold); Help(text: L("mac.camerasHelp")) }
-                    if cameras.isEmpty { Text(L("mac.none")).foregroundStyle(Color.quiet) }
-                    ForEach($cameras) { $c in
-                        HStack(spacing: 10) {
-                            Toggle(isOn: $c.on) { Text(there[c.device] ?? c.name).lineLimit(1).padding(.leading, 4) }
-                            if there[c.device] == nil { Text(L("mac.missing")).font(.footnote).foregroundStyle(Color.quiet) }
+                    HStack(alignment: .firstTextBaseline, spacing: 0) {
+                        Text(L("mac.cameras")).fontWeight(.semibold)
+                        Help(text: L("mac.camerasHelp"))
+                        Spacer(minLength: 12)
+                        VStack(alignment: .leading, spacing: 10) {
+                            if cameras.isEmpty { Text(L("mac.none")).foregroundStyle(Color.quiet) }
+                            ForEach($cameras) { $c in
+                                Toggle(isOn: $c.on) {
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(there[c.device] ?? c.name).lineLimit(1)
+                                        if there[c.device] == nil { Text(L("mac.missing")).font(.footnote).foregroundStyle(Color.quiet) }
+                                    }
+                                    .padding(.leading, 4)
+                                }
+                            }
                         }
                     }
                     Divider()
