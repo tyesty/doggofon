@@ -2,7 +2,7 @@
 
 What is new in each version, and what to watch out for when updating. The release takes its text from here.
 
-## Unreleased
+## 0.22.0
 
 - iPhone and iPad: events without a recording now just say so after the camera, no longer with a whole sentence behind a comma
 - Web interface: the line for the median of the week has its proper sign below the charts again
