@@ -60,10 +60,10 @@ struct Choice: Codable, Identifiable, Equatable {
     /// What was chosen before, also of cameras that are unplugged, and whatever is new.
     @MainActor static func load() -> [Choice] {
         let kept = UserDefaults.standard.data(forKey: "cameras").flatMap { try? JSONDecoder().decode([Choice].self, from: $0) } ?? []
-        let there = Device.cameras.map { c in
+        let there = Device.cameras.enumerated().map { i, c in
             // The camera built in films unless somebody decided otherwise.
             let own = c.deviceType == .builtInWideAngleCamera
-            return kept.first { $0.device == c.uniqueID } ?? Choice(device: c.uniqueID, name: own ? Device.name : c.localizedName, on: own)
+            return kept.first { $0.device == c.uniqueID } ?? Choice(device: c.uniqueID, name: i == 0 ? Device.name : c.localizedName, on: own)
         }
         return there + kept.filter { k in k.on && !there.contains { $0.device == k.device } }
     }

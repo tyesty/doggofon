@@ -2007,23 +2007,6 @@
         }
       }
     },
-    "mac.called": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Heißt in Doggofon „%@“"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Called “%@” in Doggofon"
-          }
-        }
-      }
-    },
     "mac.cameras": {
       "extractionState": "manual",
       "localizations": {
@@ -2047,13 +2030,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jede angehakte Kamera erscheint mit ihrem Namen in Doggofon. Alle schicken denselben Ton mit, ein Bellen zählt trotzdem nur einmal. Lass USB-Kameras am selben Anschluss, sonst hält Doggofon sie womöglich für neue."
+            "value": "Die erste Kamera heißt in Doggofon wie dieser Mac, weitere heißen dort wie hier. Alle schicken denselben Ton mit, ein Bellen zählt trotzdem nur einmal. Lass USB-Kameras am selben Anschluss, sonst hält Doggofon sie womöglich für neue."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Every ticked camera shows up in Doggofon under its name. All of them send the same sound, and a bark still counts only once. Leave USB cameras in the same port, or Doggofon may take them for new ones."
+            "value": "In Doggofon, the first camera is called like this Mac, and others are called what they are called here. All of them send the same sound, and a bark still counts only once. Leave USB cameras in the same port, or Doggofon may take them for new ones."
           }
         }
       }
@@ -2122,6 +2105,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Not connected"
+          }
+        }
+      }
+    },
+    "mac.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name dieses Macs"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name of this Mac"
           }
         }
       }
@@ -2207,6 +2207,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Quit Doggofon"
+          }
+        }
+      }
+    },
+    "mac.rename": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac umbenennen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rename this Mac"
+          }
+        }
+      }
+    },
+    "mac.renameText": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "So heißt er in Doggofon."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is what it is called in Doggofon."
           }
         }
       }

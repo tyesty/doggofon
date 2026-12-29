@@ -66,6 +66,8 @@ private struct CameraView: View {
     @State private var there: [String: String] = [:]
     @State private var busy = false
     @State private var leaving = false
+    @State private var naming = false
+    @State private var name = ""
     @State private var problem: String?
 
     var body: some View {
@@ -91,17 +93,22 @@ private struct CameraView: View {
                 if Release.update(model.state) != nil { UpdateHint().cardStyle() }
                 Text(L("mac.hint")).foregroundStyle(Color.quiet).fixedSize(horizontal: false, vertical: true)
                 VStack(alignment: .leading, spacing: 12) {
+                    if let first = cameras.first {
+                        HStack(spacing: 6) {
+                            Text(L("mac.name")).fontWeight(.semibold)
+                            Spacer()
+                            Button { name = first.name; naming = true } label: {
+                                HStack(spacing: 8) { Text(first.name).lineLimit(1); Image(systemName: "pencil").foregroundStyle(Color.quiet) }.frame(minHeight: 28).contentShape(.rect)
+                            }
+                            .buttonStyle(.plain).help(L("mac.rename")).accessibilityLabel(L("mac.rename") + ": " + first.name)
+                        }
+                        Divider()
+                    }
                     HStack(spacing: 0) { Text(L("mac.cameras")).fontWeight(.semibold); Help(text: L("mac.camerasHelp")) }
                     if cameras.isEmpty { Text(L("mac.none")).foregroundStyle(Color.quiet) }
                     ForEach($cameras) { $c in
                         HStack(spacing: 10) {
-                            Toggle(isOn: $c.on) {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(there[c.device] ?? c.name)
-                                    if let own = there[c.device], own != c.name { Text(L("mac.called", c.name)).font(.footnote).foregroundStyle(Color.quiet) }
-                                }
-                                .lineLimit(1).padding(.leading, 4)
-                            }
+                            Toggle(isOn: $c.on) { Text(there[c.device] ?? c.name).lineLimit(1).padding(.leading, 4) }
                             if there[c.device] == nil { Text(L("mac.missing")).font(.footnote).foregroundStyle(Color.quiet) }
                         }
                     }
@@ -131,6 +138,11 @@ private struct CameraView: View {
         .onChange(of: cameras) { _, list in Choice.save(list) }
         .onReceive(NotificationCenter.default.publisher(for: AVCaptureDevice.wasConnectedNotification)) { _ in refresh() }
         .onReceive(NotificationCenter.default.publisher(for: AVCaptureDevice.wasDisconnectedNotification)) { _ in refresh() }
+        .alert(L("mac.rename"), isPresented: $naming) {
+            TextField(L("mac.name"), text: $name)
+            Button(L("save"), action: rename)
+            Button(L("cancel"), role: .cancel) {}
+        } message: { Text(L("mac.renameText")) }
         .alert(L("signin.outTitle"), isPresented: $leaving) {
             Button(L("cancel"), role: .cancel) {}
             Button(L("signin.out"), role: .destructive) {
@@ -143,6 +155,20 @@ private struct CameraView: View {
     }
 
     private var wanted: [Filming.Wanted] { cameras.filter(\.on).map { .init(device: $0.device, name: $0.name.trimmingCharacters(in: .whitespaces)) } }
+
+    /// The first camera carries the name of this Mac.
+    private func rename() {
+        let new = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !new.isEmpty, let device = cameras.first?.device else { return }
+        Task {
+            do {
+                // Doggofon only knows it after it has filmed once.
+                if Shot.known(device) != nil, let id = Shot.id(of: device) { try await model.api?.rename(id, new) }
+                if let i = cameras.firstIndex(where: { $0.device == device }) { cameras[i].name = new }
+                problem = nil
+            } catch { problem = error.localizedDescription }
+        }
+    }
 
     private func refresh() {
         there = Dictionary(Device.cameras.map { ($0.uniqueID, $0.localizedName) }) { a, _ in a }
