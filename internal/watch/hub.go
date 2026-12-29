@@ -95,6 +95,7 @@ type Hub struct {
 type watched struct {
 	store.Camera
 	tracker *Tracker
+	reader  *capture.Camera
 	cancel  context.CancelFunc
 	done    chan struct{}
 	// warned is set while people know that this camera is blind or deaf.
@@ -357,6 +358,7 @@ func (h *Hub) Add(c store.Camera) {
 		},
 	}
 	h.mu.Lock()
+	cam.reader = reader
 	h.cameras[c.ID] = cam
 	h.order = append(h.order, c.ID)
 	if h.session != nil {
@@ -533,6 +535,16 @@ func (h *Hub) Picture(id string) ([]byte, error) {
 	raw := slices.Clone(c.latest)
 	h.mu.Unlock()
 	return vision.JPEG(raw)
+}
+
+// Reader gives access to the newest segments of a camera; nil if there is no such camera.
+func (h *Hub) Reader(id string) *capture.Camera {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if c := h.cameras[id]; c != nil {
+		return c.reader
+	}
+	return nil
 }
 
 // Snapshot returns the live status and the running session, if any.

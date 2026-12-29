@@ -24,7 +24,7 @@ var everybody = []string{
 	"POST /api/session/start", "POST /api/session/stop",
 	"GET /api/sessions", "GET /api/sessions/{id}", "PUT /api/sessions/{id}", "PUT /api/sessions/{id}/archive", "GET /api/sessions/{id}/report",
 	"GET /api/sessions/{id}/clips/{event}", "GET /api/sessions/{id}/clips/{event}/still", "PUT /api/events/{id}/labels",
-	"GET /api/voices/{voice}", "GET /api/cameras/{id}/places", "GET /api/cameras/{id}/picture",
+	"GET /api/voices/{voice}", "GET /api/cameras/{id}/places", "GET /api/cameras/{id}/picture", "GET /api/cameras/{id}/live.m3u8", "GET /api/cameras/{id}/live/{segment}",
 	"POST /api/cameras/{id}/play", "POST /api/cameras/{id}/watch", "POST /api/cameras/{id}/move", "POST /api/cameras/{id}/stop",
 	"POST /api/cameras/{id}/places/{place}/go", "POST /api/cameras/{id}/treat", "PUT /api/cameras/{id}/follow", "PUT /api/cameras/{id}/test",
 	// also for a device that films, see mayPublish

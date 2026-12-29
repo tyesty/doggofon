@@ -84,6 +84,7 @@ final class Model {
         credentials = c
         connect()
         #if os(iOS)
+        WatchLink.shared.send()
         Task { await askForPush() }
         #endif
     }
@@ -102,6 +103,7 @@ final class Model {
         Keychain.clear()
         credentials = nil
         #if os(iOS)
+        WatchLink.shared.send()
         relayProblem = nil
         #endif
         history = []

@@ -28,6 +28,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, @preconcurrency UNUser
             let base = UIFontDescriptor.preferredFontDescriptor(withTextStyle: style).withSymbolicTraits(.traitBold)
             if let round = base?.withDesign(.rounded) { UINavigationBar.appearance()[keyPath: key] = [.font: UIFont(descriptor: round, size: 0), .foregroundColor: UIColor(Color.ink)] }
         }
+        WatchLink.shared.start()
         // iOS also launches the app in the background, to hand over the token of an activity a push has started.
         if Model.shared.credentials != nil { LiveSession.shared.start() }
         return true
